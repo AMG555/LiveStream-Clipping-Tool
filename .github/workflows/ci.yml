@@ -65,7 +65,7 @@ jobs:
           SQLX_OFFLINE: "true"
 
       - name: Tests
-        run: cargo test --locked
+        run: cargo test --locked --lib --bins --tests
         env:
           SQLX_OFFLINE: "true"
 

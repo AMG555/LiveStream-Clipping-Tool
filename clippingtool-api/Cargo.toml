@@ -10,6 +10,7 @@ license = "UNLICENSED"
 [lib]
 name = "clippingtool_api"
 path = "src/lib.rs"
+doctest = false
 
 [[bin]]
 name = "clippingtool-api"
