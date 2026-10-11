@@ -375,8 +375,8 @@ mod tests {
 
     // ── build_user_data ───────────────────────────────────────────────────────
 
-    #[test]
-    fn user_data_contains_api_base_url() {
+    #[tokio::test]
+    async fn user_data_contains_api_base_url() {
         let p = make_provisioner();
         let script = p.build_user_data("ct-media-bom-abcd1234");
         assert!(
@@ -385,8 +385,8 @@ mod tests {
         );
     }
 
-    #[test]
-    fn user_data_contains_node_token() {
+    #[tokio::test]
+    async fn user_data_contains_node_token() {
         let p = make_provisioner();
         let script = p.build_user_data("ct-media-bom-abcd1234");
         assert!(
@@ -395,8 +395,8 @@ mod tests {
         );
     }
 
-    #[test]
-    fn user_data_contains_label_as_node_name() {
+    #[tokio::test]
+    async fn user_data_contains_label_as_node_name() {
         let p = make_provisioner();
         let label = "ct-media-bom-abcd1234";
         let script = p.build_user_data(label);
@@ -406,8 +406,8 @@ mod tests {
         );
     }
 
-    #[test]
-    fn user_data_contains_capacity() {
+    #[tokio::test]
+    async fn user_data_contains_capacity() {
         let p = make_provisioner();
         let script = p.build_user_data("ct-media-bom-abcd1234");
         assert!(
@@ -416,8 +416,8 @@ mod tests {
         );
     }
 
-    #[test]
-    fn user_data_starts_agent_service() {
+    #[tokio::test]
+    async fn user_data_starts_agent_service() {
         let p = make_provisioner();
         let script = p.build_user_data("ct-media-bom-abcd1234");
         assert!(
@@ -426,8 +426,8 @@ mod tests {
         );
     }
 
-    #[test]
-    fn user_data_sets_secure_permissions_on_env_file() {
+    #[tokio::test]
+    async fn user_data_sets_secure_permissions_on_env_file() {
         let p = make_provisioner();
         let script = p.build_user_data("ct-media-bom-abcd1234");
         assert!(
@@ -436,8 +436,8 @@ mod tests {
         );
     }
 
-    #[test]
-    fn user_data_deletes_env_file_after_agent_starts() {
+    #[tokio::test]
+    async fn user_data_deletes_env_file_after_agent_starts() {
         let p = make_provisioner();
         let script = p.build_user_data("ct-media-bom-abcd1234");
         assert!(
@@ -459,8 +459,8 @@ mod tests {
 
     // ── from_config: disabled by default ─────────────────────────────────────
 
-    #[test]
-    fn from_config_returns_none_when_disabled() {
+    #[tokio::test]
+    async fn from_config_returns_none_when_disabled() {
         // Build a minimal config with provisioning disabled.
         let mut cfg = crate::config::Config {
             server_host:                    "0.0.0.0".into(),
@@ -514,8 +514,8 @@ mod tests {
 
     // ── boot_timeout constant ────────────────────────────────────────────────
 
-    #[test]
-    fn default_boot_timeout_is_ten_minutes() {
+    #[tokio::test]
+    async fn default_boot_timeout_is_ten_minutes() {
         let p = make_provisioner();
         assert_eq!(
             p.boot_timeout.as_secs(), 600,
@@ -525,8 +525,8 @@ mod tests {
 
     // ── capacity constant ─────────────────────────────────────────────────────
 
-    #[test]
-    fn default_capacity_is_three() {
+    #[tokio::test]
+    async fn default_capacity_is_three() {
         let p = make_provisioner();
         assert_eq!(
             p.capacity, 3,

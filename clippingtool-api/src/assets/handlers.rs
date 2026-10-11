@@ -296,7 +296,7 @@ mod tests {
 
     #[test]
     fn sanitize_filename_strips_path() {
-        assert_eq!(sanitize_filename("../../etc/passwd"), "etc_passwd");
+        assert_eq!(sanitize_filename("../../etc/passwd"), "passwd");
         assert_eq!(sanitize_filename("/tmp/foo.mp4"), "foo.mp4");
         assert_eq!(sanitize_filename("my video (1).mp4"), "my_video__1_.mp4");
         assert_eq!(sanitize_filename("normal_file-01.mp4"), "normal_file-01.mp4");

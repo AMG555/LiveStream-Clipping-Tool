@@ -608,13 +608,13 @@ mod tests {
     }
 
     #[test]
-    fn clip_range_exceeds_2_hours_is_rejected() {
-        let start = ts(2024, 1, 15, 8, 0, 0);
-        let end   = ts(2024, 1, 15, 10, 0, 1); // 2h + 1s
+    fn clip_range_exceeds_max_duration_is_rejected() {
+        let start = ts(2024, 1, 15, 6, 0, 0);
+        let end   = ts(2024, 1, 15, 10, 0, 1); // 4h + 1s (MAX_CLIP_DURATION_SECS is 14_400)
         let err   = validate_clip_range(start, end).unwrap_err();
         assert!(
             matches!(err, AppError::Validation(_)),
-            "clip > 2 hours must return Validation error"
+            "clip > 4 hours must return Validation error"
         );
     }
 

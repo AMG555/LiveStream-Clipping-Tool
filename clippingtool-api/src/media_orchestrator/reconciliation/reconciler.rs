@@ -516,8 +516,8 @@ mod tests {
 
     // ── build_provider_config: port defaults ─────────────────────────────────
 
-    #[test]
-    fn provider_config_uses_default_ports_when_none() {
+    #[tokio::test]
+    async fn provider_config_uses_default_ports_when_none() {
         let r = make_reconciler();
         let cfg = r.build_provider_config("http://10.0.0.1:9997", None, None, None, None);
         assert_eq!(cfg.rtmp_port, 1935, "default RTMP port must be 1935");
@@ -525,8 +525,8 @@ mod tests {
         assert_eq!(cfg.srt_port,  8890, "default SRT port must be 8890");
     }
 
-    #[test]
-    fn provider_config_respects_explicit_ports() {
+    #[tokio::test]
+    async fn provider_config_respects_explicit_ports() {
         let r = make_reconciler();
         let cfg = r.build_provider_config(
             "http://10.0.0.1:9997",
@@ -542,23 +542,23 @@ mod tests {
 
     // ── build_provider_config: hostname extraction ────────────────────────────
 
-    #[test]
-    fn provider_config_extracts_host_from_http_url() {
+    #[tokio::test]
+    async fn provider_config_extracts_host_from_http_url() {
         let r = make_reconciler();
         let cfg = r.build_provider_config("http://media-node-01:9997", None, None, None, None);
         assert_eq!(cfg.rtmp_host, "media-node-01");
         assert_eq!(cfg.hls_host,  "media-node-01");
     }
 
-    #[test]
-    fn provider_config_extracts_host_from_https_url() {
+    #[tokio::test]
+    async fn provider_config_extracts_host_from_https_url() {
         let r = make_reconciler();
         let cfg = r.build_provider_config("https://media-node-01.internal:9997", None, None, None, None);
         assert_eq!(cfg.rtmp_host, "media-node-01.internal");
     }
 
-    #[test]
-    fn provider_config_explicit_hostname_overrides_url() {
+    #[tokio::test]
+    async fn provider_config_explicit_hostname_overrides_url() {
         let r = make_reconciler();
         let cfg = r.build_provider_config(
             "http://10.0.0.1:9997",
@@ -569,8 +569,8 @@ mod tests {
         assert_eq!(cfg.hls_host,  "media-node-eu-01.internal");
     }
 
-    #[test]
-    fn provider_config_api_base_url_passes_through() {
+    #[tokio::test]
+    async fn provider_config_api_base_url_passes_through() {
         let r = make_reconciler();
         let url = "http://10.0.0.1:9997";
         let cfg = r.build_provider_config(url, None, None, None, None);
