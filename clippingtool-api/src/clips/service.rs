@@ -402,6 +402,21 @@ pub fn validate_clip_range(
     Ok(())
 }
 
+/// Validate that a requested clip start_time falls within the tenant's configured
+/// DVR retention window (CLIP-08).
+pub fn validate_clip_window(
+    start_time: DateTime<Utc>,
+    dvr_window_hours: u32,
+) -> Result<(), AppError> {
+    let retention_limit = Utc::now() - chrono::Duration::hours(dvr_window_hours as i64);
+    if start_time < retention_limit {
+        return Err(AppError::Validation(format!(
+            "requested start_time is outside tenant DVR retention window of {dvr_window_hours} hours"
+        )));
+    }
+    Ok(())
+}
+
 // ── R2 presigned GET URL helpers ──────────────────────────────────────────────
 
 /// Generate a presigned download URL for a clip's R2 output key.
@@ -627,6 +642,22 @@ mod tests {
         assert!(
             matches!(err, AppError::Validation(_)),
             "future end_time must return Validation error"
+        );
+    }
+
+    #[test]
+    fn clip_window_within_dvr_retention_is_valid() {
+        let recent = Utc::now() - chrono::Duration::hours(24);
+        assert!(validate_clip_window(recent, 48).is_ok());
+    }
+
+    #[test]
+    fn clip_window_outside_dvr_retention_is_rejected() {
+        let expired = Utc::now() - chrono::Duration::hours(50);
+        let err = validate_clip_window(expired, 48).unwrap_err();
+        assert!(
+            matches!(err, AppError::Validation(_)),
+            "start_time beyond 48h DVR window must return Validation error"
         );
     }
 

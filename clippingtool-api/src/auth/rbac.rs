@@ -12,7 +12,7 @@
 //!
 //! # Usage
 //!
-//! ```rust
+//! ```ignore
 //! use crate::auth::rbac::{require_role, OrgRole};
 //!
 //! // In a handler:

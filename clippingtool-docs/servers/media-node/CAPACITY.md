@@ -33,7 +33,7 @@ Assuming **~6 Mbps average broadcast bitrate per stream**:
 **Recommended pilot policy: Tiered 12-hour local NVMe + 48-hour R2 DVR.**
 
 - **0h – 12h (Local NVMe Hot Tier):** 2 streams at 6 Mbps use ~65 GB on local NVMe, leaving ~95 GB (60% disk headroom) for Ubuntu OS, MediaMTX buffers, and logs. Fast cuts (<12h) execute instant stream copy (`-c copy`) in 5 seconds.
-- **12h – 48h (Cloudflare R2 Warm Tier):** Older segments continuously synced to Cloudflare R2 via `sync-to-r2.sh` and purged locally via `cleanup-segments.sh` (`DVR_RETENTION_HOURS=12`). Workers fetch segments from R2 presigned URLs with **$0 egress fees**.
+- **12h – 48h (Cloudflare R2 Warm Tier):** Older segments continuously shipped to Cloudflare R2 via autonomous `clippingtool-media-agent` outbox uploader and purged locally via 5-tier disk guard (`DVR_RETENTION_HOURS=12`). Workers fetch segments via node VPC read path (or R2 fallback) with **$0 egress fees**.
 - **Customer Experience:** Full **48 hours** of DVR clipping history available at all times.
 
 ### DVR policy tiers (product architecture)

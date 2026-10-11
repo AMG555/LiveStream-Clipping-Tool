@@ -99,7 +99,7 @@ pub async fn migrate(pool: &PgPool) -> Result<()> {
 /// Must be called within a transaction before any tenant-scoped query.
 /// Uses `SET LOCAL` so variables reset automatically when the transaction ends.
 ///
-/// ```rust
+/// ```ignore
 /// let mut tx = state.db.begin().await?;
 /// db::set_rls_context(&mut *tx, org_id, user_id).await?;
 /// // ... queries use RLS-scoped connection ...

@@ -64,6 +64,7 @@ pub async fn report_complete(
 ///
 /// `error_message` — human-readable error from FFmpeg or R2 upload.
 /// `job_id`        — the `processing_jobs.id` row to mark failed.
+#[allow(dead_code)]
 pub async fn report_failed(
     clip_id:       Uuid,
     job_id:        Uuid,

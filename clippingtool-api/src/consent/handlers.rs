@@ -1,7 +1,7 @@
 //! Consent HTTP handlers.
 //!
 //! Routes:
-//! ```
+//! ```text
 //! GET  /v1/consent/:org_id              — list current consent state for user in org
 //! POST /v1/consent/:org_id              — grant consent for one or more purposes
 //! DELETE /v1/consent/:org_id/:purpose   — withdraw consent for a specific purpose

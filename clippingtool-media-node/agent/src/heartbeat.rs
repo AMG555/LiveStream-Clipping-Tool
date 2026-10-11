@@ -59,6 +59,7 @@ async fn send_heartbeat(client: &Client, cfg: &Config) -> Result<()> {
         "network_in_bps":   sys.network_in_bps,
         "network_out_bps":  sys.network_out_bps,
         "state":            "active",
+        "clock_drift_ms":   crate::clock::ClockMonitor::check_drift().drift_ms,
         // Self-report ports so the control plane DB stays accurate even if
         // the node was initially registered before migration 013 added srt_port.
         "rtmp_port":        cfg.rtmp_port,

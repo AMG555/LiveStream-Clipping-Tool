@@ -482,6 +482,8 @@ mod tests {
             r2_access_key_id:               "local".into(),
             r2_secret_access_key:           "local".into(),
             r2_bucket_name:                 "dev".into(),
+            r2_clips_bucket:                "dev-clips".into(),
+            r2_dvr_bucket:                  "dev-dvr".into(),
             worker_api_token:               "dev-worker".into(),
             node_api_token:                 "dev-node".into(),
             default_region:                 "default".into(),

@@ -28,7 +28,7 @@ use reqwest::Client;
 use std::collections::HashSet;
 use std::path::Path;
 use std::sync::Mutex;
-use tracing::{debug, error, info, warn};
+use tracing::{error, info, warn};
 use uuid::Uuid;
 
 use crate::config::Config;
@@ -323,7 +323,6 @@ async fn report_segment(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::Write;
 
     /// Verify that `load_reported` returns an empty set when the state file is missing.
     #[test]

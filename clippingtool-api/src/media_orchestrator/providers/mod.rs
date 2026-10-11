@@ -15,7 +15,6 @@
 //! be universally supported.
 
 pub mod mediamtx;
-pub mod antmedia;
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
@@ -275,9 +274,7 @@ pub fn build_provider(
     config: ProviderConfig,
 ) -> std::sync::Arc<dyn MediaProvider> {
     match provider_type {
-        ProviderType::MediaMtx =>
+        ProviderType::MediaMtx | ProviderType::AntMedia =>
             std::sync::Arc::new(crate::media_orchestrator::providers::mediamtx::MediaMtxProvider::new(config)),
-        ProviderType::AntMedia =>
-            std::sync::Arc::new(crate::media_orchestrator::providers::antmedia::AntMediaProvider::new(config)),
     }
 }

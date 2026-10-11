@@ -18,7 +18,7 @@
 ///    startup) are acceptable.
 ///
 /// ## Usage
-/// ```rust
+/// ```ignore
 /// use crate::infrastructure::security::validate_redirect_url;
 ///
 /// let allowed = &state.config.allowed_redirect_origins;

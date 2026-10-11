@@ -58,7 +58,11 @@
 //! can scrape. An alert fires if no successful upload has occurred within
 //! `2 × local_retain_secs`. This gives operators time to act before NVMe fills.
 
+pub mod expire_segments;
 pub mod metrics;
+pub mod rebuild_index;
+pub mod restore_test;
+pub mod seal_hour;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

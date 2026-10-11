@@ -119,7 +119,7 @@ pub struct AuthUser {
 /// Axum `FromRequestParts` extractor that pulls `AuthUser` from request extensions.
 ///
 /// Use in any handler that requires authentication:
-/// ```rust
+/// ```ignore
 /// async fn my_handler(user: AuthUser) -> impl IntoResponse { ... }
 /// ```
 #[axum::async_trait]

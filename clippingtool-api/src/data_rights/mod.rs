@@ -14,7 +14,7 @@
 //!
 //! ## Request lifecycle
 //!
-//! ```
+//! ```text
 //! SUBMITTED → ACKNOWLEDGED → IN_REVIEW → COMPLETED | REJECTED
 //! ```
 

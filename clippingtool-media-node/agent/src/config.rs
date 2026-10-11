@@ -40,6 +40,8 @@ pub struct Config {
     // ── Agent settings ────────────────────────────────────────────────────────
     pub heartbeat_interval_secs: u64,
     pub metrics_port:            u16,
+    pub read_port:               u16,
+    pub default_tenant_id:       String,
 }
 
 impl Config {
@@ -95,6 +97,12 @@ impl Config {
                 .unwrap_or_else(|_| "9998".into())
                 .parse()
                 .context("METRICS_PORT must be a valid port number")?,
+            read_port: std::env::var("READ_PORT")
+                .unwrap_or_else(|_| "9995".into())
+                .parse()
+                .context("READ_PORT must be a valid port number")?,
+            default_tenant_id: std::env::var("DEFAULT_TENANT_ID")
+                .unwrap_or_else(|_| "org_default".into()),
         })
     }
 }

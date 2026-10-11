@@ -23,7 +23,7 @@ use crate::{
 /// Build the full application router with all middleware and domain routes.
 ///
 /// Route structure:
-/// ```
+/// ```text
 /// GET  /health                                  — public health check
 /// POST /v1/webhooks/clerk                       — legacy tombstone (410 Gone)
 ///

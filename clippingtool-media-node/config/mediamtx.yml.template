@@ -41,9 +41,11 @@ rtmpServerCert: ""
 # ─── SRT (ingest) ────────────────────────────────────────────────────────────
 # SRT provides lower-latency ingest than RTMP and handles packet loss better.
 # Encoder sends: srt://<host>:${MEDIAMTX_SRT_PORT}?streamid=live/<stream_key>
+# Passphrase provides stream encryption and authentication.
 # UFW MUST allow port ${MEDIAMTX_SRT_PORT}/udp — see provision-media-node.sh.
 srt: true
 srtAddress: :${MEDIAMTX_SRT_PORT}
+srtPassphrase: "${MEDIAMTX_SRT_PASSPHRASE}"
 
 # ─── HLS (playback) ──────────────────────────────────────────────────────────
 hls: true
@@ -61,19 +63,19 @@ hlsAllowOrigin: "*"
 # Recording is configured per-path in mediamtx-paths.yml.template.
 # Global recording defaults:
 record: true
-recordPath: ${NVME_MOUNT_PATH}/recordings/%path/%Y-%m-%dT%H-%M-%S.ts
+recordPath: ${NVME_MOUNT_PATH}/recordings/%path/%s_%d.ts
 # CRITICAL: recordFormat MUST be mpegts (.ts) — NOT fmp4.
 # The FFmpeg clip-copy pipeline uses ffconcat on raw .ts segments.
 # fmp4 segments cannot be concatenated with -c copy due to init segment dependency.
 recordFormat: mpegts
-recordSegmentDuration: 60s
-# 1-minute segments — matches the recording_segments table granularity
+recordSegmentDuration: 4s
+# 4-second keyframe-aligned segments for fast sub-clip cuts and instant turnaround
 
 # ─── Authentication ───────────────────────────────────────────────────────────
-# Stream key validation: on publish, call the control plane to verify the stream key.
-# The control plane checks the key against stream_credentials table.
+# Autonomous node-local authentication: validate publish tokens and passphrases
+# against the local media-agent credential cache, surviving control-plane outages.
 authMethod: http
-authHTTPAddress: ${CONTROL_PLANE_URL}/v1/internal/mediamtx/auth
+authHTTPAddress: http://127.0.0.1:9996/v1/auth
 # The control plane receives: action, path, protocol, query, sourceIP, user, password
 
 # ─── Paths ───────────────────────────────────────────────────────────────────

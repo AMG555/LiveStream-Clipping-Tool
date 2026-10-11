@@ -6,13 +6,12 @@
 //!
 //! # Module layout
 //!
-//! ```
+//! ```text
 //! media_orchestrator/
 //! ├── mod.rs                  ← OrchestratorService + public API (this file)
 //! ├── providers/
 //! │   ├── mod.rs              ← MediaProvider trait + MediaCapabilities
-//! │   ├── mediamtx/mod.rs     ← MediaMTX HTTP adapter
-//! │   └── antmedia/mod.rs     ← Ant Media HTTP adapter
+//! │   └── mediamtx/mod.rs     ← MediaMTX HTTP adapter
 //! ├── placement/
 //! │   ├── mod.rs
 //! │   └── scheduler.rs        ← Node selection algorithm

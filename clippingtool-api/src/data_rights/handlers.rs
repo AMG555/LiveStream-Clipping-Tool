@@ -1,7 +1,7 @@
 //! Data rights HTTP handlers.
 //!
 //! Routes:
-//! ```
+//! ```text
 //! GET  /v1/data-rights-requests/:org_id   — list requests for authenticated user
 //! POST /v1/data-rights-requests/:org_id   — submit a new data rights request
 //! ```

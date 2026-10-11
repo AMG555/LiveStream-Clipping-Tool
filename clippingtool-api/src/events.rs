@@ -19,7 +19,7 @@
 //! transport layer changes. All consumers keep their same `Receiver<DomainEvent>` API.
 //!
 //! # Usage
-//! ```rust
+//! ```ignore
 //! // In main.rs:
 //! let event_bus = Arc::new(EventBus::new(1024));
 //! let usage_rx  = event_bus.subscribe();
@@ -118,6 +118,28 @@ pub enum DomainEvent {
         storage_key:     String,
         size_bytes:      u64,
     },
+    RecordingSuspended {
+        stream_id:       Uuid,
+        organization_id: Uuid,
+        node_id:         Uuid,
+        reason:          String,
+    },
+    HourlyManifestSealed {
+        stream_id:       Uuid,
+        organization_id: Uuid,
+        hour_timestamp:  chrono::DateTime<chrono::Utc>,
+        manifest_key:    String,
+        segment_count:   u32,
+        total_bytes:     u64,
+    },
+    SignalAlert {
+        stream_id:       Uuid,
+        organization_id: Uuid,
+        alert_type:      String, // "black_frames" | "frozen_video" | "silent_audio"
+        details:         String,
+        start_pts:       i64,
+        duration_ms:     u64,
+    },
 
     // ── Clips ────────────────────────────────────────────────────────────────
     ClipCreated {
@@ -214,6 +236,9 @@ impl DomainEvent {
             DomainEvent::RecordingStarted { organization_id, .. }        => Some(*organization_id),
             DomainEvent::RecordingCompleted { organization_id, .. }      => Some(*organization_id),
             DomainEvent::RecordingSegmentArchived { organization_id, .. }=> Some(*organization_id),
+            DomainEvent::RecordingSuspended { organization_id, .. }      => Some(*organization_id),
+            DomainEvent::HourlyManifestSealed { organization_id, .. }    => Some(*organization_id),
+            DomainEvent::SignalAlert { organization_id, .. }             => Some(*organization_id),
             DomainEvent::ClipCreated { organization_id, .. }             => Some(*organization_id),
             DomainEvent::ClipProcessingStarted { organization_id, .. }   => Some(*organization_id),
             DomainEvent::ClipReady { organization_id, .. }               => Some(*organization_id),
@@ -245,6 +270,9 @@ impl DomainEvent {
             DomainEvent::RecordingStarted { .. }          => "recording.started",
             DomainEvent::RecordingCompleted { .. }        => "recording.completed",
             DomainEvent::RecordingSegmentArchived { .. }  => "recording.segment_archived",
+            DomainEvent::RecordingSuspended { .. }        => "recording.suspended",
+            DomainEvent::HourlyManifestSealed { .. }      => "recording.manifest_sealed",
+            DomainEvent::SignalAlert { .. }               => "signal.alert",
             DomainEvent::ClipCreated { .. }               => "clip.created",
             DomainEvent::ClipProcessingStarted { .. }     => "clip.processing_started",
             DomainEvent::ClipReady { .. }                 => "clip.ready",

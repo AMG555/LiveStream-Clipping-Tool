@@ -56,12 +56,18 @@ sudo nano /opt/clippingtool/media-node/.env
 ```
 
 Required values:
-```
 CONTROL_PLANE_URL=https://api.clippingtool.com
 NODE_API_TOKEN=<generate from control plane admin UI>
 NODE_REGION=eu-west
 NVME_MOUNT_PATH=/data
 DVR_RETENTION_HOURS=12
+PORT=8085
+NODE_READ_API_TOKEN=<shared-vpc-token>
+R2_ACCESS_KEY_ID=<cloudflare-r2-key>
+R2_SECRET_ACCESS_KEY=<cloudflare-r2-secret>
+R2_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
+R2_BUCKET=clippingtool-dvr-prod
+NIC_MAX_MBPS=1000
 MEDIAMTX_API_PORT=9997
 MEDIAMTX_RTMP_PORT=1935
 MEDIAMTX_SRT_PORT=8890
@@ -121,7 +127,9 @@ sudo ufw status
 
 Expected open ports:
 - `1935/tcp` — RTMP ingest (public)
+- `8890/udp` — SRT ingest (public)
 - `8888/tcp` — HLS playback (public)
+- `8085/tcp` — Node segment read server (restricted to worker VPC / private network only)
 - `9997/tcp` — MediaMTX API (restricted to control plane IP only)
 
 ---

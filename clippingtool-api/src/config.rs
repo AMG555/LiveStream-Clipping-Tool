@@ -97,6 +97,8 @@ pub struct Config {
     pub r2_access_key_id: String,
     pub r2_secret_access_key: String,
     pub r2_bucket_name: String,
+    pub r2_clips_bucket: String,
+    pub r2_dvr_bucket: String,
 
     // ── Worker authentication ─────────────────────────────────────────────────
     /// Bearer token that FFmpeg workers must present to internal API endpoints.
@@ -272,8 +274,16 @@ impl Config {
                 .unwrap_or_else(|_| "local".into()),
             r2_secret_access_key: std::env::var("R2_SECRET_ACCESS_KEY")
                 .unwrap_or_else(|_| "local".into()),
-            r2_bucket_name: std::env::var("R2_BUCKET_NAME")
-                .unwrap_or_else(|_| "clippingtool-dev".into()),
+            r2_bucket_name: {
+                let name = std::env::var("R2_BUCKET_NAME")
+                    .unwrap_or_else(|_| "clippingtool-dev".into());
+                name
+            },
+            r2_clips_bucket: std::env::var("R2_CLIPS_BUCKET")
+                .or_else(|_| std::env::var("R2_BUCKET_NAME"))
+                .unwrap_or_else(|_| "clippingtool-clips".into()),
+            r2_dvr_bucket: std::env::var("R2_DVR_BUCKET")
+                .unwrap_or_else(|_| "clippingtool-dvr".into()),
 
             worker_api_token: {
                 match std::env::var("WORKER_API_TOKEN") {
@@ -585,6 +595,8 @@ mod tests {
             r2_access_key_id:           "local".into(),
             r2_secret_access_key:       "local".into(),
             r2_bucket_name:             "dev".into(),
+            r2_clips_bucket:            "dev-clips".into(),
+            r2_dvr_bucket:              "dev-dvr".into(),
             worker_api_token:           "dev-worker".into(),
             node_api_token:             "dev-node".into(),
             default_region:             "default".into(),

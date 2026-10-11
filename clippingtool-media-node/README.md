@@ -30,17 +30,20 @@ agent/
     lifecycle.rs               — Registration, state transitions, SIGTERM handler
     heartbeat.rs               — Metric collection + control plane heartbeat
     mediamtx.rs                — MediaMTX API client
+    outbox.rs                  — Durable SQLite WAL segment outbox
+    r2_uploader.rs             — Direct R2 upload engine with token bucket throttle
+    scanner.rs                 — NVMe disk to outbox reconciliation scanner
+    disk_guard.rs              — 5-tier verified segment disk pressure guard
+    read_server.rs             — Authenticated Axum segment read server (port 8085)
+    clock.rs                   — Chrony NTP sub-second clock drift monitor
+    credentials.rs             — Node-local stream key & SRT passphrase cache
     metrics_server.rs          — Prometheus /metrics endpoint
     system.rs                  — CPU/RAM/disk stats
 scripts/
   nvme-setup.sh                — One-time NVMe partition, format, mount
-  cleanup-segments.sh          — Delete expired DVR segments (systemd timer)
-  sync-to-r2.sh                — Archive segments to R2
 systemd/
   mediamtx.service             — MediaMTX systemd unit
   clippingtool-agent.service   — Agent systemd unit
-  clippingtool-cleanup.service — Cleanup oneshot unit
-  clippingtool-cleanup.timer   — Run cleanup every 15 minutes
 docs/
   CAPACITY-PLANNING.md         — How to benchmark and establish safe capacity
 ```

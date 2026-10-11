@@ -145,7 +145,7 @@ impl MtxPathConfig {
             },
             // MUST use mpegts (not fmp4) — clip extraction relies on .ts concat
             record_format:           if cmd.enable_recording { Some("mpegts".into()) } else { None },
-            record_segment_duration: if cmd.enable_recording { Some("60s".into()) } else { None },
+            record_segment_duration: if cmd.enable_recording { Some("4s".into()) } else { None },
         }
     }
 }

@@ -6,7 +6,7 @@
 //!
 //! # Desired-state model
 //!
-//! ```
+//! ```text
 //! streams.desired_state  ← what the operator wants (stopped | live)
 //! streams.actual_state   ← last known state (provisioning | ready | starting |
 //!                           live | degraded | recovering | stopping | stopped | failed)
