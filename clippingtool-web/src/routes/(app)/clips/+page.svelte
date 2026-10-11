@@ -229,7 +229,7 @@
   let enableCaptions = false;
   let captionText = '';
   let captionPosition: 'top' | 'center' | 'bottom' = 'bottom';
-  let captionFontSize: 24 | 32 | 42 = 32;
+  let captionFontSize: number = 32;
   let captionColor = '#FFFFFF';
   let captionBg = true;
 

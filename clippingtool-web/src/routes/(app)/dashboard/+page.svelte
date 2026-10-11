@@ -915,7 +915,7 @@
                       {/each}
                       <button
                         class="btn-secondary text-[10px] px-2 py-0.5 rounded font-mono hover:border-accent hover:text-accent transition-colors"
-                        on:click={() => { dvrInSecs = 0; dvrOutSecs = activeDvrSession.durationSecs; }}
+                        on:click={() => { dvrInSecs = 0; dvrOutSecs = activeDvrSession?.durationSecs ?? 0; }}
                       >
                         Full Session
                       </button>
