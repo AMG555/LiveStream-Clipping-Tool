@@ -91,18 +91,19 @@ resource "vultr_instance" "media_node" {
     ufw allow 1935/tcp  # RTMP ingest
     ufw allow 8888/tcp  # HLS playback
     ufw allow 8890/udp  # SRT ingest (MediaMTX default SRT port)
+    ufw allow 8085/tcp  # VPC segment read server (workers)
     # Port 9997 (MediaMTX API) is NOT opened — agent uses localhost only
     ufw --force enable
   EOF
 }
 
 # =============================================================================
-# SRT firewall remediation — runs on every `terraform apply`
+# Ingest and VPC firewall remediation — runs on every `terraform apply`
 # =============================================================================
 #
 # `user_data` only executes on first boot. This `null_resource` ensures that
-# existing instances also get the SRT rule applied, and that any future
-# `terraform apply` re-verifies the rule is in place.
+# existing instances also get the SRT and VPC read rules applied, and that any future
+# `terraform apply` re-verifies the rules are in place.
 #
 # `triggers` includes the instance ID so the provisioner re-runs whenever
 # the instance is replaced. Adding `always_run = timestamp()` would re-apply
@@ -138,9 +139,11 @@ resource "null_resource" "srt_firewall" {
     inline = [
       # Idempotent: ufw skips duplicate rules silently
       "ufw allow 8890/udp comment 'SRT ingest (MediaMTX)'",
+      "ufw allow 8085/tcp comment 'VPC segment read server (workers)'",
       "ufw reload",
       # Fail loudly if the rule is not present after reload
       "ufw status | grep -q '8890/udp' || { echo 'ERROR: SRT rule missing after reload'; exit 1; }",
+      "ufw status | grep -q '8085/tcp' || { echo 'ERROR: VPC read rule missing after reload'; exit 1; }",
     ]
   }
 

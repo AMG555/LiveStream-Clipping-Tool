@@ -17,7 +17,8 @@
 #
 # Media nodes require:
 #   - NVMe or fast SSD for DVR segment writes
-#   - Public RTMP (port 1935) and HLS (port 8888) exposure
+#   - Public RTMP (port 1935), SRT (port 8890), and HLS (port 8888) exposure
+#   - VPC segment read server (port 8085) for internal workers
 #   - Outbound RTMP to YouTube/Facebook (ports 1935/443)
 #   - MediaMTX API (port 9997) firewalled to localhost only
 #
