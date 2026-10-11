@@ -32,7 +32,7 @@ use serde_json::Value;
 // Mirrors the shape of the real public routes in infrastructure/router.rs.
 // We test the route shapes and HTTP contracts here, not the handler business logic.
 
-fn health_handler() -> Json<Value> {
+async fn health_handler() -> Json<Value> {
     Json(serde_json::json!({
         "status": "ok",
         "version": env!("CARGO_PKG_VERSION"),
