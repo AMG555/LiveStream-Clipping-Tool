@@ -15,7 +15,7 @@
 | Asset | Environment | Provider | Purpose | Public? | Criticality | Current version |
 |-------|-------------|----------|---------|---------|-------------|-----------------|
 | API server × 2 | Production | Vultr (vc2-2c-4gb) | Rust/Axum control plane | Via Cloudflare only | Critical | — |
-| MediaMTX node × 1 (MVP) | Production | Vultr Mumbai (vc2-4c-8gb) | RTMP & SRT ingest, HLS, DVR | 1935, 8890, 8888 public | Critical | — |
+| MediaMTX node × 1 (MVP) | Production | Vultr Mumbai (vc2-4c-8gb) | RTMP & SRT ingest, HLS, DVR, VPC segment read | 1935, 8890, 8888 public; 8085 VPC | Critical | — |
 | FFmpeg worker × 1 (MVP) | Production | Vultr Mumbai (vc2-4c-8gb) | Video processing | No public ports | High | — |
 | API server × 1 | Staging | Vultr (vc2-2c-4gb) | Staging environment | Via Cloudflare | High | — |
 | MediaMTX node × 1 | Staging | Vultr (vc2-4c-8gb) | Staging media | Restricted | High | — |
@@ -84,26 +84,29 @@
 | `api.clippingtool.com` | API origin | Public via WAF | Cloudflare DNS |
 | `ingest.clippingtool.com` | RTMP ingest endpoint | Public (1935) | Cloudflare DNS |
 | Vultr private network (Mumbai) | Server-to-server | Private | Vultr |
-| Cloudflare R2 bucket: `clippingtool-production` | Object storage | Private | Cloudflare |
-| Cloudflare R2 bucket: `clippingtool-staging` | Object storage | Private | Cloudflare |
+| Cloudflare R2 bucket: `clippingtool-dvr-prod` | Object storage (DVR archive) | Private | Cloudflare |
+| Cloudflare R2 bucket: `clippingtool-clips-prod` | Object storage (Clips/Assets) | Private | Cloudflare |
+| Cloudflare R2 bucket: `clippingtool-dvr-staging` | Object storage (DVR staging) | Private | Cloudflare |
+| Cloudflare R2 bucket: `clippingtool-clips-staging` | Object storage (Clips staging) | Private | Cloudflare |
 
 ---
 
 ## R2 bucket structure
 
 ```
-clippingtool-production/
-├── org/{organization-uuid}/
-│   ├── assets/          — uploaded source media
-│   ├── recordings/      — archived DVR segments (.ts)
-│   ├── clips/           — finished processed clips (.mp4)
-│   └── thumbnails/      — clip thumbnails (.jpg)
+clippingtool-dvr-prod/
+└── dvr/{tenant_id}/{stream_id}/{YYYY}/{MM}/{DD}/{HH}/
+    ├── {epoch}_{sequence}.ts     — 4s keyframe-aligned segments
+    └── MANIFEST.json             — hourly sealed manifest
 
-clippingtool-staging/
-└── (same structure)
+clippingtool-clips-prod/
+└── org/{organization-uuid}/
+    ├── assets/                   — uploaded source media & logos
+    ├── clips/                    — finished processed clips (.mp4)
+    ├── review/                   — 360p instant review proxies
+    └── thumbnails/               — clip thumbnails (.jpg)
 
-# Naming principle: always UUID-based, never predictable customer names
-# Example: org/7e8d9f2a-.../clips/9f2b3c4d-.../original.mp4
+# Naming principle: deterministic DVR hierarchy; UUID-based clip paths
 ```
 
 ---

@@ -62,11 +62,13 @@ apt-get install -y --no-install-recommends \
     curl wget git ca-certificates ufw \
     jq unattended-upgrades \
     iostat sysstat nload \
+    chrony \
     rclone
 
 # Disable root SSH password login — key only
 sed -i 's/^#\?PermitRootLogin.*/PermitRootLogin prohibit-password/' /etc/ssh/sshd_config
 systemctl reload sshd
+systemctl enable --now chrony
 
 echo "--- [2/8] Firewall"
 ufw --force reset
@@ -76,6 +78,7 @@ ufw allow 22/tcp    # SSH
 ufw allow 1935/tcp  # RTMP ingest (broadcasters push here)
 ufw allow 8890/udp  # SRT ingest  (broadcasters push here — SRT uses UDP)
 ufw allow 8888/tcp  # HLS playback (internal preview)
+ufw allow 8085/tcp  # VPC segment read server (internal workers)
 # Port 9997 (MediaMTX API) is NOT opened — agent uses localhost:9997 only
 # Port 9998 (metrics) — open only from monitoring IP if needed:
 # ufw allow from <monitoring-ip> to any port 9998 proto tcp
@@ -142,11 +145,11 @@ hlsAddress: :8888
 hlsSegmentDuration: 2s
 hlsSegmentCount: 7
 
-# DVR recording — 1-minute segments for efficient clip extraction
+# DVR recording — 4-second keyframe-aligned segments for fast seeking & deterministic archiving
 record: yes
 recordPath: /mnt/nvme/recordings/%path/%Y-%m-%dT%H-%M-%S.ts
-recordSegmentDuration: 60s
-recordDeleteAfter: 0s   # Never auto-delete; archiver job manages 24h window
+recordSegmentDuration: 4s
+recordDeleteAfter: 0s   # Never auto-delete; autonomous media-agent manages 12h local buffer
 
 pathDefaults:
   record: yes
