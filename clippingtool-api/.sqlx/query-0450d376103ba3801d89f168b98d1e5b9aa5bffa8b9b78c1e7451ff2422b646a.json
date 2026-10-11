@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE publishing_jobs SET status = 'failed', completed_at = NOW(), error_message = $2 WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0450d376103ba3801d89f168b98d1e5b9aa5bffa8b9b78c1e7451ff2422b646a"
+}

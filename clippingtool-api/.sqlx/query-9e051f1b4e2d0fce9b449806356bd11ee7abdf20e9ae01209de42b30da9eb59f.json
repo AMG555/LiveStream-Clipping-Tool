@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE destinations SET deleted_at = NOW(), updated_at = NOW()\n         WHERE id = $1 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9e051f1b4e2d0fce9b449806356bd11ee7abdf20e9ae01209de42b30da9eb59f"
+}

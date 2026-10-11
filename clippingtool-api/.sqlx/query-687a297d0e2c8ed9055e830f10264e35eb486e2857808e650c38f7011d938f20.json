@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            COUNT(*) as total_nodes,\n            COALESCE(SUM(capacity_streams), 0) as total_capacity,\n            COALESCE(SUM(active_streams), 0) as node_active_streams\n        FROM media_nodes\n        WHERE state IN ('active', 'provisioning')\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "total_nodes",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 1,
+        "name": "total_capacity",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 2,
+        "name": "node_active_streams",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "687a297d0e2c8ed9055e830f10264e35eb486e2857808e650c38f7011d938f20"
+}

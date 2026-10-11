@@ -1,0 +1,63 @@
+[package]
+name = "clippingtool-worker"
+version = "0.1.0"
+edition = "2021"
+description = "ClippingTool FFmpeg processing workers — Redis queue consumer"
+license = "UNLICENSED"
+
+[[bin]]
+name = "clippingtool-worker"
+path = "src/main.rs"
+
+[dependencies]
+# Async runtime
+tokio = { version = "1", features = ["full"] }
+
+# Redis queue consumer
+# Version pinned to 0.24 — 0.25/0.26 have a broken async TLS feature on Windows/Linux
+# where tokio_rustls / tokio_native_tls are not re-exported correctly by the crate.
+# TLS for rediss:// URLs is handled by the OS / stunnel in production.
+# Local dev uses plain redis:// — no TLS needed at the crate level.
+redis = { version = "0.24", features = ["tokio-comp"] }
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Shared types — pin to a tag in production CI
+clippingtool-types = { path = "../clippingtool-types" }
+
+# AWS S3-compatible for R2 uploads (use rustls crypto provider)
+aws-config = { version = "1", default-features = false, features = ["rustls", "rt-tokio"] }
+aws-sdk-s3 = { version = "1", default-features = false, features = ["rustls", "rt-tokio"] }
+aws-credential-types = "1"
+
+# HTTP client for control plane callbacks
+reqwest = { version = "0.12", features = ["rustls-tls", "json"], default-features = false }
+
+# Observability
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+
+# Error handling
+thiserror = "1"
+anyhow = "1"
+
+# Configuration
+dotenvy = "0.15"
+
+# Utilities
+uuid = { version = "1", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+tokio-util = "0.7"
+
+# Webhook HMAC signing
+hmac = { version = "0.12", features = ["std"] }
+sha2 = "0.10"
+hex  = "0.4"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

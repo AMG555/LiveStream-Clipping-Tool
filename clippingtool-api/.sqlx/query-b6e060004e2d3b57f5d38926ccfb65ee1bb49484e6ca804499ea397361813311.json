@@ -1,0 +1,74 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            o.id,\n            o.name,\n            o.slug,\n            o.plan_tier,\n            o.status,\n            o.created_at,\n            oq.max_concurrent_streams,\n            (\n                SELECT COUNT(*)\n                FROM streams s\n                WHERE s.organization_id = o.id\n                  AND s.deleted_at IS NULL\n            ) AS active_stream_count,\n            u.email AS owner_email,\n            u.display_name AS owner_name\n        FROM organizations o\n        LEFT JOIN organization_quotas oq ON oq.organization_id = o.id\n        LEFT JOIN memberships m ON m.organization_id = o.id AND m.role = 'owner'\n        LEFT JOIN users u ON u.id = m.user_id\n        WHERE o.status != 'deleted'\n        ORDER BY o.created_at DESC\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "slug",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "plan_tier",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 6,
+        "name": "max_concurrent_streams",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 7,
+        "name": "active_stream_count",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 8,
+        "name": "owner_email",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 9,
+        "name": "owner_name",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      false,
+      true
+    ]
+  },
+  "hash": "b6e060004e2d3b57f5d38926ccfb65ee1bb49484e6ca804499ea397361813311"
+}

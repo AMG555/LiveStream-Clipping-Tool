@@ -1,0 +1,98 @@
+# =============================================================================
+# ClippingTool Root .gitignore
+# =============================================================================
+
+# ── Secrets & Sensitive Credentials ─────────────────────────────────────────
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.kdbx
+cookies.txt
+stream-credentials.txt
+*credentials*.txt
+
+# ── Rust Build Artifacts ────────────────────────────────────────────────────
+target/
+**/target/
+**/*.rs.bk
+.cargo-cache/
+**/.cargo-cache/
+
+# ── Node / Web Build Artifacts ──────────────────────────────────────────────
+node_modules/
+**/node_modules/
+.svelte-kit/
+**/.svelte-kit/
+build/
+**/build/
+dist/
+**/dist/
+.wrangler/
+**/.wrangler/
+.cloudflare/
+**/.cloudflare/
+*.tsbuildinfo
+**/*.tsbuildinfo
+vite.config.*.timestamp*
+**/*.timestamp-*.mjs
+**/*.mjs.timestamp-*
+
+# ── Terraform ───────────────────────────────────────────────────────────────
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+*.tfvars.json
+!*.tfvars.json.example
+.terraform.lock.hcl.backup
+
+# ── Logs & Debug Outputs ────────────────────────────────────────────────────
+*.log
+**/*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+docker-*.txt
+docker-ps*.txt
+
+# ── Tooling, AI Agents & IDE Settings ───────────────────────────────────────
+.bob/
+**/.bob/
+.gstack/
+**/.gstack/
+.idea/
+**/.idea/
+.vscode/
+**/.vscode/
+*.swp
+*.swo
+*~
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+# ── OS Generated Files ──────────────────────────────────────────────────────
+.DS_Store
+**/.DS_Store
+Thumbs.db
+**/Thumbs.db
+desktop.ini
+rustup-init.exe
+
+# ── Media & Temporary Processing Outputs ────────────────────────────────────
+recordings/
+**/recordings/
+segments/
+**/segments/
+*.mp4
+*.m3u8
+*.flv
+*.mkv

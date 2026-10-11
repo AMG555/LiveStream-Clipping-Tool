@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE media_nodes\n                         SET active_streams = GREATEST(0, active_streams - 1), updated_at = NOW()\n                         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f06d5413eb8c22655ce175ceb7b2ccd1e5673e6332e41a97099524e20d637884"
+}

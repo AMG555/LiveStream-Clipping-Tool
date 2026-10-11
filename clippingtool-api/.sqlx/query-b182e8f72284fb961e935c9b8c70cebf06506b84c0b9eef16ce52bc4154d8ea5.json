@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT COUNT(*)\n        FROM   processing_jobs pj\n        JOIN   memberships m ON m.organization_id = pj.organization_id\n        WHERE  m.user_id   = $1\n          AND  ($2::uuid IS NULL OR pj.organization_id = $2)\n          AND  pj.status IN ('pending', 'running')\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "b182e8f72284fb961e935c9b8c70cebf06506b84c0b9eef16ce52bc4154d8ea5"
+}

@@ -1,0 +1,123 @@
+[package]
+name = "clippingtool-api"
+version = "0.1.0"
+edition = "2021"
+description = "ClippingTool stateless control plane API"
+license = "UNLICENSED"
+
+# Library target exposes internal modules for integration tests.
+# Only compiled when tests reference it — zero overhead in production binary.
+[lib]
+name = "clippingtool_api"
+path = "src/lib.rs"
+
+[[bin]]
+name = "clippingtool-api"
+path = "src/main.rs"
+
+[dependencies]
+# Web framework
+axum = { version = "0.7", features = ["ws", "macros"] }
+tokio = { version = "1", features = ["full"] }
+tower = "0.4"
+tower-http = { version = "0.5", features = ["cors", "trace", "request-id", "timeout"] }
+hyper = { version = "1", features = ["full"] }
+async-trait = "0.1"
+
+# Database
+sqlx = { version = "0.7", features = ["runtime-tokio-rustls", "postgres", "uuid", "chrono", "json"] }
+
+# Redis
+# Version pinned to 0.24 — 0.25/0.26 have a broken async TLS feature where
+# tokio_rustls / tokio_native_tls are not re-exported correctly.
+# TLS for rediss:// is handled via OS/proxy in production.
+redis = { version = "0.24", features = ["tokio-comp"] }
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Auth — Supabase Auth JWT validation (RS256)
+# Supabase Auth issues RS256 JWTs (aud: "authenticated"). We validate locally against Supabase JWKS.
+# No password hashing here — Supabase Auth owns all identity and credential management.
+jsonwebtoken = "9"       # JWT decode + RS256 signature verification
+reqwest = { version = "0.12", features = ["json", "rustls-tls"], default-features = false }  # JWKS fetch
+base64 = "0.22"          # JWK modulus/exponent decoding (RSA public key reconstruction)
+
+# Webhook HMAC signature verification
+hmac = "=0.12.1"
+sha2 = "=0.10.8"
+hex = "0.4"
+
+# Credential encryption at rest — AES-256-GCM for destination RTMP keys / stream keys.
+# Key material loaded from CREDENTIAL_ENCRYPTION_KEY env var (32 raw bytes, base64-encoded).
+aes-gcm = "=0.10.3"
+
+# Shared types (pin to a tag in production)
+clippingtool-types = { path = "../clippingtool-types" }
+
+# AWS S3-compatible (for R2 presigned URLs)
+aws-config = "1"
+aws-sdk-s3 = "1"
+aws-credential-types = "1"
+
+# OpenAPI spec generation
+# utoipa generates /openapi.json from inline #[utoipa::path] annotations.
+# utoipa-axum integrates with Axum routers via IntoResponses + OpenApi derive.
+# utoipa-swagger-ui serves a Swagger UI at /docs (dev only).
+utoipa = { version = "4", features = ["axum_extras", "chrono", "uuid"] }
+utoipa-swagger-ui = { version = "7", features = ["axum"] }
+
+# Observability
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+tracing-opentelemetry = "0.22"
+
+# OpenTelemetry OTLP exporter — wired when OTEL_EXPORTER_OTLP_ENDPOINT is set.
+# Uses tonic (gRPC) transport. Disabled at runtime if the env var is absent.
+opentelemetry = { version = "0.21", features = ["trace"] }
+opentelemetry_sdk = { version = "0.21", features = ["rt-tokio"] }
+opentelemetry-otlp = { version = "0.14", features = ["tonic"] }
+
+# Prometheus /metrics scrape endpoint.
+# Exposes standard HTTP server metrics (request count, latency histograms, etc.)
+# at GET /metrics in the Prometheus text format.
+axum-prometheus = "0.6"
+
+# Error handling
+thiserror = "1"
+anyhow = "1"
+
+# Configuration
+config = "0.14"
+dotenvy = "0.15"
+
+# Utilities
+uuid = { version = "1", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+validator = { version = "0.17", features = ["derive"] }
+rand = "0.8"
+subtle = "2"          # Constant-time byte comparison (timing-safe token checks)
+
+# Async streams (SSE)
+futures = "0.3"
+
+# In-memory JWKS cache (DashMap for concurrent reads without lock contention)
+dashmap = "6"
+
+[features]
+# Enable database integration tests.
+# Run with: cargo test --features integration --test db_integration_tests
+integration = []
+
+[dev-dependencies]
+axum-test = "14"
+tokio-test = "0.4"
+# sqlx macros needed for #[sqlx::test] in integration tests
+sqlx = { version = "0.7", features = ["runtime-tokio-rustls", "postgres", "uuid", "chrono", "json", "macros"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

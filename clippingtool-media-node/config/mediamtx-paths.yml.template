@@ -1,0 +1,71 @@
+###############################################################################
+# MediaMTX per-path configuration template.
+#
+# This file defines per-path overrides for individual stream paths.
+# Paths are also managed dynamically via the MediaMTX HTTP API by the Rust
+# control plane (POST /v3/config/paths/add/{name}).
+#
+# Use this template to document the shape of per-path config objects that the
+# control plane sends to the MediaMTX API.
+#
+# Variables (replaced when the control plane calls the API):
+#   {stream_path}         — e.g. live/org-abc123-stream-xyz
+#   {CONTROL_PLANE_URL}   — e.g. https://api.clippingtool.com
+#   {NODE_API_TOKEN}      — internal auth token
+#   {NODE_ID}             — this node's ID (e.g. mtx-eu-west-01)
+#   {NVME_MOUNT_PATH}     — e.g. /data
+#   {youtube_rtmp_url}    — e.g. rtmp://a.rtmp.youtube.com/live2/{key}
+#   {facebook_rtmp_url}   — e.g. rtmps://live-api-s.facebook.com:443/rtmp/{key}
+###############################################################################
+
+paths:
+
+  # ─── Default path settings (inherited by all paths) ──────────────────────
+  ~^live/.*:                        # Regex: match all paths under /live/
+    record: true
+    recordPath: ${NVME_MOUNT_PATH}/recordings/%path/%Y-%m-%dT%H-%M-%S.ts
+    recordFormat: mpegts
+    recordSegmentDuration: 60s      # 1-minute segments
+
+    # ─── Authentication ──────────────────────────────────────────────────
+    # Stream key validation is handled globally in mediamtx.yml (authMethod: http).
+    # Per-path auth overrides would go here if needed.
+
+    # ─── Webhook callbacks ───────────────────────────────────────────────
+    # Called when a publisher connects and is ready (stream is live)
+    runOnReady: >
+      curl -s -X POST
+      -H "Authorization: Bearer ${NODE_API_TOKEN}"
+      -H "Content-Type: application/json"
+      -d "{\"path\":\"$MTX_PATH\",\"protocol\":\"$MTX_QUERY\"}"
+      ${CONTROL_PLANE_URL}/v1/internal/media-nodes/${NODE_ID}/stream-started
+
+    # Called when a publisher disconnects (stream ended)
+    runOnNotReady: >
+      curl -s -X POST
+      -H "Authorization: Bearer ${NODE_API_TOKEN}"
+      -H "Content-Type: application/json"
+      -d "{\"path\":\"$MTX_PATH\"}"
+      ${CONTROL_PLANE_URL}/v1/internal/media-nodes/${NODE_ID}/stream-stopped
+
+    # Called on read (viewer connects) — optional, use for analytics
+    # runOnRead: ...
+    # runOnUnread: ...
+
+  # ─── Example: path with RTMP forwarding to YouTube ───────────────────────
+  # The Rust control plane adds forwarding by PATCHing the path config via API:
+  # PATCH /v3/config/paths/patch/live/org-abc-stream-xyz
+  # {
+  #   "runOnPublish": "ffmpeg -re -i rtsp://localhost:8554/$MTX_PATH -c copy -f flv {youtube_rtmp_url}"
+  # }
+  #
+  # This example shows the expected shape after patching:
+  #
+  # live/org-ORGID-stream-STREAMID:
+  #   record: true
+  #   runOnPublish: >
+  #     ffmpeg -re
+  #     -i rtsp://localhost:8554/live/org-ORGID-stream-STREAMID
+  #     -c copy -f flv rtmp://a.rtmp.youtube.com/live2/STREAM_KEY
+  #
+  # Multiple destinations use separate runOnPublish commands or ffmpeg tee muxer.

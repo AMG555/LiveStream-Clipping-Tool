@@ -1,0 +1,92 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT\n                s.id,\n                s.organization_id,\n                s.stream_key,\n                s.desired_state,\n                s.actual_state,\n                s.active_media_node_id,\n                n.provider        AS \"node_provider?\",\n                n.api_base_url    AS \"node_api_base_url?\",\n                n.api_token_hash  AS \"node_api_token_hash?\",\n                n.rtmp_port       AS \"node_rtmp_port?\",\n                n.hls_port        AS \"node_hls_port?\",\n                n.srt_port        AS \"node_srt_port?\",\n                n.hostname        AS \"node_hostname?\"\n            FROM streams s\n            LEFT JOIN media_nodes n ON n.id = s.active_media_node_id\n            WHERE s.deleted_at IS NULL\n              AND (\n                  s.desired_state != s.actual_state\n               OR s.actual_state IN ('starting','stopping','degraded','recovering','provisioning')\n              )\n            ORDER BY s.updated_at ASC\n            LIMIT 100\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "organization_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "stream_key",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "desired_state",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "actual_state",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "active_media_node_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 6,
+        "name": "node_provider?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "node_api_base_url?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 8,
+        "name": "node_api_token_hash?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 9,
+        "name": "node_rtmp_port?",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 10,
+        "name": "node_hls_port?",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 11,
+        "name": "node_srt_port?",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 12,
+        "name": "node_hostname?",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "1fcafa41a4698c73ee0484faba39db0b3b91dbc77a061b254a15a0f21b8445ea"
+}

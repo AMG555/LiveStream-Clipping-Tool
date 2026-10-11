@@ -1,0 +1,11 @@
+{
+  "db": "PostgreSQL",
+  "15aff23abb59b7a0": {
+    "query": "SELECT EXISTS(SELECT 1 FROM memberships WHERE user_id=$1 AND organization_id=$2)",
+    "describe": {
+      "columns": [{"ordinal": 0, "name": "exists", "type_info": "Bool"}],
+      "parameters": {"Left": ["Uuid", "Uuid"]},
+      "nullable": [null]
+    }
+  }
+}

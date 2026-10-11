@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                SELECT EXTRACT(EPOCH FROM (NOW() - MIN(enqueued_at)))::INTEGER\n                FROM   processing_jobs\n                WHERE  worker_pool_type = $1\n                  AND  status = 'pending'\n                ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "extract",
+        "type_info": "Int4"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "36c5fb2859747a85bb4784930fada9b24bcd2db272f77a03cab945784273a387"
+}

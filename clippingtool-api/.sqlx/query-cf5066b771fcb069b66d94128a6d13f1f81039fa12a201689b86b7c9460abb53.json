@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT id, name\n            FROM   media_nodes\n            WHERE  state NOT IN ('offline', 'draining')\n              AND  (\n                    last_heartbeat_at IS NULL\n                 OR last_heartbeat_at < NOW() - ($1 || ' seconds')::INTERVAL\n              )\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "cf5066b771fcb069b66d94128a6d13f1f81039fa12a201689b86b7c9460abb53"
+}

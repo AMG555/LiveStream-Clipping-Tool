@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE users\n            SET status     = 'deactivated',\n                updated_at = NOW()\n            WHERE auth_user_id = $1\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "720f6f256698c0f2c10862eb480d500b6e7ead1754a97d0ea1f46df71a313f28"
+}

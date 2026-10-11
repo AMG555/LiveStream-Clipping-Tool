@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO live_clip_markers (\n            organization_id, stream_id, created_by, marked_at, status, label\n        )\n        VALUES ($1, $2, $3, $4, 'open', $5)\n        RETURNING id, marked_at\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "marked_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Timestamptz",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "4dce3351e83ab117ec4d16231b2bf66c68dfd5c0774418166b137ca9f4e60098"
+}

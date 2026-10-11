@@ -1,0 +1,58 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT provider, api_base_url, rtmp_port, hls_port, srt_port, hostname, name\n            FROM   media_nodes\n            WHERE  id = $1\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "provider",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "api_base_url",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "rtmp_port",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 3,
+        "name": "hls_port",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 4,
+        "name": "srt_port",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 5,
+        "name": "hostname",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "name",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "e52c9e3e5f8944054766a8edde92ad4e21f2688f160987b288e7c769efcae99b"
+}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE worker_pool_members\n        SET    state             = COALESCE($2, state),\n               active_jobs       = COALESCE($3, active_jobs),\n               last_heartbeat_at = NOW(),\n               updated_at        = NOW()\n        WHERE  worker_id = $1\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1770f1f112ef9a83aada84e411bb29be95a3de22fa7cec427207f36a96435241"
+}

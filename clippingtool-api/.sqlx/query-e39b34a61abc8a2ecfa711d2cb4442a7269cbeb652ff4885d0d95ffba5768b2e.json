@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE destinations\n        SET    rtmp_url            = COALESCE($2, rtmp_url),\n               stream_key_encrypted = COALESCE($3, stream_key_encrypted),\n               updated_at          = NOW()\n        WHERE  id = $1\n          AND  deleted_at IS NULL\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e39b34a61abc8a2ecfa711d2cb4442a7269cbeb652ff4885d0d95ffba5768b2e"
+}

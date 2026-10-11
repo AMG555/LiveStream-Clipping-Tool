@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                SELECT COUNT(*)\n                FROM   worker_pool_members\n                WHERE  worker_pool = $1\n                  AND  state IN ('ready', 'busy')\n                ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "76f26a7cca13b12f3df79d47980d9843d416fd3345fc9acf9f5fc7c8e1c9d4d6"
+}

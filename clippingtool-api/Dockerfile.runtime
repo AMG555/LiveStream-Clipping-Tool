@@ -1,0 +1,38 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# clippingtool-api/Dockerfile.runtime
+#
+# Builds the slim runtime image from a pre-compiled binary.
+# Used by the two-stage build script to avoid the Docker VM memory limit
+# that OOMs when the builder and runtime stages run in the same daemon session.
+#
+# Usage (run after Dockerfile.builder produces the binary):
+#   docker build -f clippingtool-api/Dockerfile.runtime \
+#     -t clippingtool-infra-api:latest .
+# ─────────────────────────────────────────────────────────────────────────────
+
+FROM debian:bookworm-slim
+
+RUN apt-get update && apt-get install -y \
+    ca-certificates \
+    libssl3 \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN useradd -r -u 10001 -g root clippingtool
+
+WORKDIR /app
+
+# Binary and migrations are pre-extracted from the builder container
+COPY clippingtool-api/bin/clippingtool-api  /app/clippingtool-api
+COPY clippingtool-api/migrations/           /app/migrations/
+
+RUN chown -R clippingtool:root /app && chmod -R 550 /app
+
+USER clippingtool
+
+EXPOSE 8080
+
+HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=5 \
+    CMD curl -f http://localhost:8080/health || exit 1
+
+ENTRYPOINT ["/app/clippingtool-api"]

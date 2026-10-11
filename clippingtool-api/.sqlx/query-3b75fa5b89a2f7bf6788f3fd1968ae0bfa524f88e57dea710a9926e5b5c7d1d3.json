@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE users\n        SET    display_name = COALESCE($2, display_name),\n               updated_at   = NOW()\n        WHERE  id = $1\n          AND  status != 'deactivated'\n        RETURNING id, email, display_name\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "email",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "display_name",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "3b75fa5b89a2f7bf6788f3fd1968ae0bfa524f88e57dea710a9926e5b5c7d1d3"
+}

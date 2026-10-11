@@ -1,0 +1,31 @@
+[Unit]
+Description=MediaMTX live media server
+After=network.target
+Wants=network.target
+
+[Service]
+Type=simple
+User=mediamtx
+Group=mediamtx
+WorkingDirectory=/opt/mediamtx
+ExecStart=/opt/mediamtx/mediamtx /opt/mediamtx/mediamtx.yml
+ExecReload=/bin/kill -HUP $MAINPID
+
+# MediaMTX handles graceful shutdown internally on SIGTERM
+KillMode=process
+KillSignal=SIGTERM
+TimeoutStopSec=60
+
+Restart=on-failure
+RestartSec=5
+StartLimitBurst=3
+StartLimitIntervalSec=60
+
+# Security
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ReadWritePaths=/data/recordings
+
+[Install]
+WantedBy=multi-user.target

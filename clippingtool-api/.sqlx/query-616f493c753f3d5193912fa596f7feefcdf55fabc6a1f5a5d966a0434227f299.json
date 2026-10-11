@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE publishing_jobs SET status = 'running', started_at = COALESCE(started_at, NOW()) WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "616f493c753f3d5193912fa596f7feefcdf55fabc6a1f5a5d966a0434227f299"
+}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE recording_segments\n        SET    status       = 'archived',\n               storage_path = $2,\n               size_bytes   = COALESCE($3, size_bytes),\n               updated_at   = NOW()\n        WHERE  id = $1\n          AND  status != 'archived'\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ef3c729befc0e17e001f2b754bef6885235b91b2b86bd3a6baecf88dc654afe5"
+}

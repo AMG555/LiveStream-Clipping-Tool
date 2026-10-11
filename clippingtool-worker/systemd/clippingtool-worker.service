@@ -1,0 +1,31 @@
+[Unit]
+Description=ClippingTool FFmpeg Worker
+After=network.target
+Wants=network.target
+
+[Service]
+Type=simple
+User=clippingtool
+Group=clippingtool
+WorkingDirectory=/opt/clippingtool/worker
+EnvironmentFile=/opt/clippingtool/worker/.env
+ExecStart=/usr/local/bin/clippingtool-worker
+
+# Graceful shutdown: send SIGTERM, wait up to 5 minutes for in-flight jobs to complete
+# Workers drain in-flight jobs before exiting on SIGTERM
+KillMode=process
+KillSignal=SIGTERM
+TimeoutStopSec=300
+
+# Restart on non-zero exit (not on SIGTERM/SIGKILL)
+Restart=on-failure
+RestartSec=5
+StartLimitBurst=3
+StartLimitIntervalSec=60
+
+# Security hardening
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

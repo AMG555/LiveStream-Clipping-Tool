@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE publishing_jobs SET status = 'running', started_at = NOW() WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "dce9b2ee5ffc82c30fecd0f6dc0715e9e2ae749017745d6f86690ae6c4d35918"
+}

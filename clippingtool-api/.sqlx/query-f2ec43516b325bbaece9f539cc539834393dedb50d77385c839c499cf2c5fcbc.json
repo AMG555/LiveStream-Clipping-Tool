@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE live_clip_markers\n        SET    status     = 'stopped',\n               stopped_at = $2,\n               clip_id    = $3\n        WHERE  id = $1\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f2ec43516b325bbaece9f539cc539834393dedb50d77385c839c499cf2c5fcbc"
+}

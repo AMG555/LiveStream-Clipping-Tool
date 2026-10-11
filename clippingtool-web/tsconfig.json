@@ -1,0 +1,11 @@
+{
+  "extends": "./.svelte-kit/tsconfig.json",
+  "compilerOptions": {
+    "strict": true,
+    "allowSyntheticDefaultImports": true,
+    "verbatimModuleSyntax": true,
+    // Silence type errors inside node_modules (Clerk's .d.ts files reference React,
+    // which is not installed in this Svelte project — not our code, not our problem).
+    "skipLibCheck": true
+  }
+}

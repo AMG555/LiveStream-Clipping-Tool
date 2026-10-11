@@ -1,0 +1,411 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── CSS custom properties (mirrors tailwind.config.ts tokens) ───────────────
+   Used by component layer classes that can't reference backgroundImage /
+   boxShadow tokens via @apply. Never use these in Svelte templates — use
+   Tailwind utility classes there instead.
+   ────────────────────────────────────────────────────────────────────────── */
+:root {
+  --ct-gradient-accent: linear-gradient(135deg, #e8000d 0%, #b8000a 100%);
+  --ct-gradient-surface: linear-gradient(135deg, #141414 0%, #111111 100%);
+
+  --ct-shadow-inner-top: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --ct-shadow-card: 0 2px 8px rgba(0, 0, 0, 0.6);
+  --ct-shadow-card-hover: 0 6px 24px rgba(0, 0, 0, 0.75);
+  --ct-shadow-glow-accent: 0 0 24px -4px rgba(232, 0, 13, 0.4);
+  --ct-shadow-glow-green: 0 0 20px -4px rgba(0, 245, 155, 0.35);
+}
+
+/* ── Base reset ─────────────────────────────────────────────────────────────── */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    font-family:
+      "Plus Jakarta Sans",
+      "Inter",
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      system-ui,
+      sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    color: theme("colors.text.primary");
+    background-color: theme("colors.background.DEFAULT");
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  body {
+    min-height: 100vh;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    letter-spacing: -0.02em;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  ::selection {
+    background: rgba(232, 0, 13, 0.3);
+    color: #ffffff;
+  }
+
+  :focus-visible {
+    outline: 2px solid theme("colors.accent.DEFAULT");
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: theme("colors.border.strong");
+    border-radius: 99px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: theme("colors.text.muted");
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: theme("colors.border.strong") transparent;
+  }
+}
+
+/* ── Component utilities ────────────────────────────────────────────────────── */
+@layer components {
+  /* ── Buttons ─── */
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5
+           px-3.5 py-2 rounded text-[14px] font-medium
+           transition-all duration-150
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background
+           disabled:opacity-40 disabled:cursor-not-allowed
+           select-none;
+  }
+
+  /* bg-gradient-accent and shadow-inner-top / shadow-glow-accent can't go through
+     @apply because they're backgroundImage / boxShadow tokens. Use raw CSS. */
+  .btn-primary {
+    @apply btn text-white focus-visible:ring-accent;
+    background-image: var(--ct-gradient-accent);
+    box-shadow: var(--ct-shadow-inner-top);
+  }
+  .btn-primary:hover {
+    filter: brightness(1.1);
+    box-shadow: var(--ct-shadow-inner-top), var(--ct-shadow-glow-accent);
+  }
+
+  .btn-secondary {
+    @apply btn
+           bg-surface border border-border text-text-secondary
+           hover:bg-surface-hover hover:text-text-primary hover:border-border-strong
+           focus-visible:ring-accent;
+    box-shadow: var(--ct-shadow-inner-top);
+  }
+
+  .btn-ghost {
+    @apply btn
+           text-text-secondary
+           hover:text-text-primary hover:bg-surface-hover
+           focus-visible:ring-accent;
+  }
+
+  .btn-danger {
+    @apply btn
+           border border-red-800/60 text-red-400
+           hover:bg-red-900/20 hover:border-red-700
+           focus-visible:ring-red-500;
+  }
+
+  .btn-sm {
+    @apply px-2.5 py-1.5 text-[13px] gap-1;
+  }
+
+  .btn-icon {
+    @apply btn p-2 rounded-md;
+  }
+
+  /* btn-live uses bg-status-live which is a color token — safe for @apply */
+  .btn-live {
+    @apply btn text-white font-semibold
+           bg-status-live/90
+           hover:bg-status-live
+           focus-visible:ring-status-live;
+    box-shadow: var(--ct-shadow-glow-green);
+  }
+
+  /* ── Inputs ─── */
+  .input {
+    @apply w-full px-3 py-2 rounded text-[14px]
+           bg-surface border border-border
+           text-text-primary placeholder:text-text-muted
+           focus:outline-none focus:border-accent/70 focus:ring-1 focus:ring-accent/40
+           transition-colors duration-150;
+    box-shadow: var(--ct-shadow-inner-top);
+  }
+
+  /* ── Cards ─── */
+  .card {
+    @apply bg-surface border border-border rounded-xl;
+    box-shadow: var(--ct-shadow-card), var(--ct-shadow-inner-top);
+  }
+
+  .card-hover {
+    @apply card hover:border-border-strong transition-all duration-150;
+  }
+  .card-hover:hover {
+    box-shadow: var(--ct-shadow-card-hover);
+  }
+
+  /* ── Page scaffold ─── */
+  .page-header {
+    @apply px-8 pt-8 pb-6 border-b border-border/60 flex-shrink-0;
+  }
+
+  .page-content {
+    @apply flex-1 overflow-auto px-8 py-7;
+  }
+
+  .page-title {
+    @apply text-[24px] font-semibold text-text-primary tracking-tight;
+  }
+
+  .page-subtitle {
+    @apply text-[14px] text-text-secondary mt-0.5 leading-relaxed;
+  }
+
+  /* ── Section headings ─── */
+  .section-label {
+    @apply text-[12px] font-semibold text-text-muted uppercase tracking-[0.08em] mb-3;
+  }
+
+  /* ── Stat card ─── */
+  .stat-card {
+    @apply card p-5 flex flex-col gap-1
+           hover:border-border-strong hover:translate-y-[-1px]
+           transition-all duration-200 cursor-default;
+  }
+
+  /* ── Status dots ─── */
+  .status-dot-live {
+    @apply w-1.5 h-1.5 rounded-full bg-status-live animate-pulse-slow shrink-0;
+    box-shadow: var(--ct-shadow-glow-green);
+  }
+  .status-dot-offline {
+    @apply w-1.5 h-1.5 rounded-full bg-status-offline shrink-0;
+  }
+  .status-dot-error {
+    @apply w-1.5 h-1.5 rounded-full bg-status-error shrink-0;
+  }
+  .status-dot-pending {
+    @apply w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0;
+  }
+
+  /* ── Table ─── */
+  .data-table {
+    @apply w-full text-[14px];
+  }
+  .data-table thead tr {
+    @apply border-b border-border;
+  }
+  .data-table thead th {
+    @apply text-left px-4 py-3 text-[12px] font-semibold text-text-muted uppercase tracking-[0.06em];
+  }
+  .data-table tbody tr {
+    @apply border-b border-border/50 hover:bg-surface-hover/50 transition-colors;
+  }
+  .data-table tbody td {
+    @apply px-4 py-3.5;
+  }
+
+  /* ── Empty state ─── */
+  .empty-state {
+    @apply flex flex-col items-center justify-center text-center
+           py-20 px-6 rounded-2xl border border-dashed border-border;
+  }
+
+  /* ── Code / mono ─── */
+  .code-block {
+    @apply font-mono text-[12px] bg-background/60 border border-border/50
+           px-3 py-2 rounded-md text-text-primary/90;
+  }
+
+  /* ── Kbd ─── */
+  kbd {
+    @apply inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-mono
+           bg-surface-elevated border border-border text-text-secondary;
+  }
+
+  /* ── Divider ─── */
+  .divider {
+    @apply border-0 border-t border-border/60 my-0;
+  }
+
+  /* ── Tooltip base ─── */
+  [data-tooltip] {
+    @apply relative;
+  }
+
+  /* ── Tag / pill ─── */
+  .tag {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full
+           text-[11px] font-medium tracking-wide;
+  }
+
+  .tag-purple {
+    @apply tag bg-accent/10 text-accent;
+  }
+  .tag-green {
+    @apply tag bg-status-live/10 text-status-live;
+  }
+  .tag-amber {
+    @apply tag bg-status-processing/10 text-status-processing;
+  }
+  .tag-red {
+    @apply tag bg-status-error/10 text-status-error;
+  }
+  .tag-neutral {
+    @apply tag bg-surface-elevated text-text-secondary;
+  }
+}
+
+/* ── Animations + utilities ──────────────────────────────────────────────────── */
+@layer utilities {
+  .animate-fade-in {
+    animation: fadeIn 0.2s ease-out both;
+  }
+  .animate-slide-up {
+    animation: slideUp 0.25s ease-out both;
+  }
+  .animate-slide-up-sm {
+    animation: slideUp 0.15s ease-out both;
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes slideUp {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Gradient text — uses raw CSS, not @apply, so backgroundImage token is fine */
+  .text-gradient-accent {
+    background: var(--ct-gradient-accent);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* ── Pro Broadcast Studio Components ────────────────────────────────────────── */
+  .studio-glass {
+    background: rgba(14, 16, 22, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .studio-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.2rem 0.625rem;
+    border-radius: 9999px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  /* Audio Peak VU Meters */
+  .vu-channel {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    height: 100%;
+    width: 3px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 1px;
+    overflow: hidden;
+  }
+  .vu-led {
+    width: 100%;
+    height: 2px;
+    border-radius: 0.5px;
+    transition: opacity 0.05s ease-out;
+  }
+  .vu-led.green {
+    background: #10b981;
+  }
+  .vu-led.yellow {
+    background: #f59e0b;
+  }
+  .vu-led.red {
+    background: #ef4444;
+  }
+
+  /* Broadcast Key Shortcuts */
+  .studio-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.25rem;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    font-family: monospace;
+    font-size: 0.625rem;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.8);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  }
+}
+
+/* ── Inline-use helpers for bg-gradient-accent in Svelte templates ───────────
+   These are plain utility classes so Tailwind generates them normally.
+   They can be used directly in class="" attributes in .svelte files.
+   ────────────────────────────────────────────────────────────────────────── */

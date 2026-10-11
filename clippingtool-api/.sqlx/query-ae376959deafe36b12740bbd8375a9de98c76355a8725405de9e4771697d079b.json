@@ -1,0 +1,55 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO worker_pool_members\n            (worker_id, worker_pool, region, state, max_concurrency,\n             active_jobs, last_heartbeat_at, registered_at, updated_at)\n        VALUES ($1, $2, $3, 'ready', $4, 0, NOW(), NOW(), NOW())\n        ON CONFLICT (worker_id) DO UPDATE\n            SET worker_pool       = EXCLUDED.worker_pool,\n                region            = EXCLUDED.region,\n                state             = 'ready',\n                max_concurrency   = EXCLUDED.max_concurrency,\n                active_jobs       = 0,\n                last_heartbeat_at = NOW(),\n                updated_at        = NOW()\n        RETURNING worker_id, worker_pool, region, state, max_concurrency, registered_at\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "worker_id",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "worker_pool",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "region",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "state",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "max_concurrency",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 5,
+        "name": "registered_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "ae376959deafe36b12740bbd8375a9de98c76355a8725405de9e4771697d079b"
+}

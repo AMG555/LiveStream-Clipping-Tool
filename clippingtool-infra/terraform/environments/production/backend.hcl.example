@@ -1,0 +1,20 @@
+# backend.hcl — Cloudflare R2 Terraform state backend configuration
+#
+# USAGE:
+#   Copy this file to backend.hcl and fill in your Cloudflare account ID.
+#   DO NOT commit backend.hcl — it is in .gitignore.
+#
+# INIT:
+#   export AWS_ACCESS_KEY_ID=<r2-access-key-id>
+#   export AWS_SECRET_ACCESS_KEY=<r2-secret-access-key>
+#   terraform init -backend-config=backend.hcl
+#
+# ROTATE CREDENTIALS:
+#   terraform init -backend-config=backend.hcl -reconfigure
+#
+# FIRST RUN (bucket doesn't exist yet):
+#   1. Go to Cloudflare Dashboard → R2 → Create bucket: "clippingtool-terraform-state"
+#   2. R2 → Manage R2 API tokens → Create token with Object Read & Write
+#   3. Set the env vars above and run terraform init
+
+endpoint = "https://YOUR_CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com"

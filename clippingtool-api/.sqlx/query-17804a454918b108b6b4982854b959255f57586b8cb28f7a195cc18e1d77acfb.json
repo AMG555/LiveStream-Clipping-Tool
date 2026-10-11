@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO processing_jobs\n            (id, clip_id, organization_id, job_type, status,\n             queue_name, worker_pool_type, priority, enqueued_at)\n        VALUES ($1, $2, $3, 'clip_transcode', 'pending', $4, $5, 'normal', NOW())\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "17804a454918b108b6b4982854b959255f57586b8cb28f7a195cc18e1d77acfb"
+}

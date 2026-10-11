@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM stream_destinations WHERE stream_id = $1 AND destination_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "392928a2cc58396eeb0b0c74205284e8ea897f461a0c3efa9bfd8057f18bcaac"
+}

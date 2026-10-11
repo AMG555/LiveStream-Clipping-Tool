@@ -1,0 +1,10 @@
+name = "clippingtool-web"
+compatibility_date = "2024-01-15"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = ".svelte-kit/cloudflare"
+
+# Environment variables (non-secret) for Cloudflare Pages
+# Secrets are set in the Cloudflare dashboard, not here
+[vars]
+# Public API URL — set per environment in Cloudflare Pages dashboard
+# PUBLIC_API_URL = "https://api.clippingtool.com"

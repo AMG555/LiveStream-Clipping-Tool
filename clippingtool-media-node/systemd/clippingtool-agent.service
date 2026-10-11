@@ -1,0 +1,29 @@
+[Unit]
+Description=ClippingTool media node monitoring agent
+After=network.target mediamtx.service
+Wants=mediamtx.service
+
+[Service]
+Type=simple
+User=clippingtool
+Group=clippingtool
+WorkingDirectory=/opt/clippingtool/media-node
+EnvironmentFile=/opt/clippingtool/media-node/.env
+ExecStart=/usr/local/bin/clippingtool-media-agent
+
+# Graceful shutdown: agent sets node state to DRAINING on SIGTERM
+KillMode=process
+KillSignal=SIGTERM
+TimeoutStopSec=30
+
+Restart=on-failure
+RestartSec=5
+StartLimitBurst=3
+StartLimitIntervalSec=60
+
+# Security
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

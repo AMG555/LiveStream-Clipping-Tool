@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE media_nodes\n        SET    active_streams    = $2,\n               cpu_percent       = $3::float8,\n               memory_percent    = $4::float8,\n               disk_used_bytes   = $5,\n               network_in_bps    = $6,\n               network_out_bps   = $7,\n               state             = COALESCE($8, state),\n               rtmp_port         = COALESCE($9,  rtmp_port),\n               hls_port          = COALESCE($10, hls_port),\n               srt_port          = COALESCE($11, srt_port),\n               last_heartbeat_at = NOW(),\n               updated_at        = NOW()\n        WHERE  id = $1\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4",
+        "Float8",
+        "Float8",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Text",
+        "Int4",
+        "Int4",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8b4065ef35012d41a2f01c3b23b52844b57261c1d265945e99e1157aab1dcfd0"
+}

@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE streams\n            SET    reconcile_failure_count = reconcile_failure_count + 1,\n                   last_error              = $2,\n                   reconciled_at           = NOW(),\n                   updated_at              = NOW()\n            WHERE  id = $1\n            RETURNING reconcile_failure_count AS count\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count",
+        "type_info": "Int4"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "cd9a71703796148e1670b37ebb89c4fc7b99f414ae2b695361c0e49dc834de1b"
+}

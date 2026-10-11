@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            capacity_streams,\n            active_streams,\n            state,\n            last_heartbeat_at\n        FROM media_nodes\n        WHERE id = $1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "capacity_streams",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 1,
+        "name": "active_streams",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 2,
+        "name": "state",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "last_heartbeat_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "a11a9b7861e2088b95cdad9ad767737315dce9f1033be267cd0e08a66abc5be4"
+}

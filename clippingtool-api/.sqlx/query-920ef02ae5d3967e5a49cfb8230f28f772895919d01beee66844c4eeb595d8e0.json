@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                UPDATE streams\n                SET    actual_state  = 'failed',\n                       reconciled_at = NOW(),\n                       updated_at    = NOW()\n                WHERE  id = $1\n                ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "920ef02ae5d3967e5a49cfb8230f28f772895919d01beee66844c4eeb595d8e0"
+}

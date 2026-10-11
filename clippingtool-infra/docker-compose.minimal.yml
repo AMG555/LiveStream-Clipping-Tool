@@ -1,0 +1,195 @@
+# =============================================================================
+# ClippingTool — Minimal dev stack
+#
+# Use this when you want the fastest possible local start:
+#   make dev-minimal
+#
+# Includes:
+#   - Rust API
+#   - PostgreSQL (local, replaces Supabase in dev)
+#   - Redis (local, replaces Upstash in dev)
+#   - MediaMTX (single node)
+#   - Media agent
+#   - ONE FFmpeg worker (handles all job types)
+#
+# Does NOT include:
+#   - Separate copy/cpu/thumbnail worker pools (one worker does all)
+#   - Prometheus/Grafana observability
+#   - Multiple media nodes
+#
+# For the full stack with pool-separated workers and observability:
+#   make dev
+#
+# Environment:
+#   Copy .env.example to .env and fill in secrets.
+#   AUTH_DEV_BYPASS=true skips Supabase Auth — use for local dev only.
+# =============================================================================
+
+version: "3.9"
+
+networks:
+  ct-minimal:
+    driver: bridge
+
+volumes:
+  pg-data-min:
+  redis-data-min:
+  nvme-sim-min:
+
+services:
+
+  # ── Control plane ─────────────────────────────────────────────────────────────
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: ct-min-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB:       clippingtool
+      POSTGRES_USER:     clippingtool
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devpassword}
+    volumes:
+      - pg-data-min:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "5432:5432"
+    networks: [ct-minimal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clippingtool"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: ct-min-redis
+    restart: unless-stopped
+    command: >
+      redis-server
+      --requirepass ${REDIS_PASSWORD:-devpassword}
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+    volumes:
+      - redis-data-min:/data
+    ports:
+      - "6379:6379"
+    networks: [ct-minimal]
+    healthcheck:
+      test: ["CMD", "redis-cli", "--no-auth-warning", "-a", "${REDIS_PASSWORD:-devpassword}", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: ..
+      dockerfile: clippingtool-api/Dockerfile
+    container_name: ct-min-api
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      RUST_ENV:                development
+      RUST_LOG:                info,clippingtool_api=debug
+      DATABASE_URL:            postgres://clippingtool:${POSTGRES_PASSWORD:-devpassword}@postgres:5432/clippingtool
+      SUPERUSER_DATABASE_URL:  postgres://clippingtool:${POSTGRES_PASSWORD:-devpassword}@postgres:5432/clippingtool
+      REDIS_URL:               redis://:${REDIS_PASSWORD:-devpassword}@redis:6379
+      DEFAULT_REGION:          local
+      # Dev auth bypass — skip Supabase JWT validation in local dev
+      # Remove this in staging/production
+      AUTH_DEV_BYPASS:         "true"
+    ports:
+      - "8080:8080"
+    networks: [ct-minimal]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ── Media plane ───────────────────────────────────────────────────────────────
+
+  mediamtx:
+    # Use the ffmpeg variant — includes shell, curl, wget needed for runOnReady webhooks.
+    image: bluenviron/mediamtx:latest-ffmpeg
+    container_name: ct-min-mediamtx
+    restart: unless-stopped
+    volumes:
+      - ./mediamtx-dev.yml:/mediamtx.yml:ro
+      - nvme-sim-min:/recordings
+    ports:
+      - "1935:1935"     # RTMP ingest — push here from OBS/ffmpeg
+      - "8890:8890/udp" # SRT ingest — srt://localhost:8890?streamid=live/<key>
+      - "8888:8888"     # HLS playback
+      - "8889:8889"     # WebRTC signaling (HTTP/WHEP)
+      - "8889:8889/udp" # WebRTC media (UDP)
+      - "9997:9997"     # MediaMTX HTTP API (dev only — do not expose in production)
+    networks: [ct-minimal]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9997/v3/config/global/get"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  media-agent:
+    build:
+      context: ..
+      dockerfile: clippingtool-media-node/agent/Dockerfile
+    container_name: ct-min-media-agent
+    restart: unless-stopped
+    environment:
+      NODE_NAME:               mediamtx-local-01
+      NODE_REGION:             local
+      NODE_COUNTRY:            ""
+      CAPACITY_STREAMS:        "10"
+      PROVIDER:                mediamtx
+      CONTROL_PLANE_URL:       http://api:8080
+      NODE_API_TOKEN:          ${NODE_API_TOKEN:-dev-node-token}
+      MEDIAMTX_API_URL:        http://mediamtx:9997
+      RTMP_PORT:               "1935"
+      HLS_PORT:                "8888"
+      SRT_PORT:                "8890"
+      HEARTBEAT_INTERVAL_SECS: "15"
+      METRICS_PORT:            "9998"
+      # Segment reporter — scans /recordings and POSTs to control plane
+      RECORDING_PATH:          /recordings
+    networks: [ct-minimal]
+    depends_on:
+      mediamtx:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+
+  # ── Processing plane — single "all-pools" worker ──────────────────────────────
+  # In production, separate workers run per pool type (copy, cpu, thumbnail).
+  # In dev, one worker with WORKER_POOL_TYPE=all handles everything.
+
+  worker:
+    build:
+      context: ..
+      dockerfile: clippingtool-worker/Dockerfile
+    container_name: ct-min-worker
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      WORKER_REGION:      local
+      WORKER_POOL_TYPE:   all          # handles all queue types
+      REDIS_URL:          redis://:${REDIS_PASSWORD:-devpassword}@redis:6379
+      CONTROL_PLANE_URL:  http://api:8080
+      WORKER_API_TOKEN:   ${WORKER_API_TOKEN:-dev-worker-token}
+      MAX_CONCURRENCY:    "4"          # total across all job types
+      WORK_DIR:           /tmp/clippingtool
+      RUST_LOG:           info,clippingtool_worker=debug
+    networks: [ct-minimal]
+    depends_on:
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_healthy

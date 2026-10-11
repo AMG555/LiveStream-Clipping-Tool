@@ -1,0 +1,124 @@
+###############################################################################
+# MediaMTX configuration for LOCAL DEVELOPMENT (docker-compose).
+#
+# Tuned for MINIMUM LATENCY:
+#   RTMP ingest  → ~1–2s glass-to-glass
+#   SRT ingest   → ~0.5–1s glass-to-glass (latency=200ms + buffering)
+#   HLS playback → ~1–3s (LL-HLS with 100ms parts)
+#   WebRTC/WHEP  → <300ms (sub-second)
+#
+# Ingest priority: WebRTC WHIP < SRT < RTMP (latency low→high)
+#
+# DO NOT use this config in production. Use config/mediamtx.yml.template instead.
+###############################################################################
+
+logLevel: info
+logDestinations: [stdout]
+
+# ─── API ─────────────────────────────────────────────────────────────────────
+api: true
+apiAddress: :9997
+
+
+# ─── Prometheus metrics ───────────────────────────────────────────────────────
+metrics: true
+metricsAddress: :9998
+
+# ─── RTMP ────────────────────────────────────────────────────────────────────
+# MediaMTX has no server-side RTMP buffer knob — latency is entirely encoder-driven.
+# The dominant factor is the keyframe interval set in OBS/encoder.
+#
+# OBS settings for minimum RTMP latency:
+#   Settings → Output → Streaming:
+#     Keyframe Interval : 1s   ← most important — sets the buffer floor
+#     Tune              : zerolatency
+#     Profile           : baseline
+#     B-frames          : 0
+#   Settings → Advanced → Stream:
+#     Network Optimizations : ✅
+#     Dynamic Bitrate       : ✅
+#
+# Result: ~1–2s glass-to-glass over LAN with these settings.
+rtmp: true
+rtmpAddress: :1935
+
+# ─── SRT ingest ───────────────────────────────────────────────────────────────
+# SRT is lower latency than RTMP — recommended for local/LAN testing.
+#
+# Connection formats:
+#   OBS:     srt://localhost:8890?streamid=publish/live/<key>&latency=200000
+#   ffmpeg:  ffmpeg -re -i input.mp4 -c copy -f mpegts \
+#              "srt://localhost:8890?streamid=publish/live/<key>&latency=200000"
+#   Playback:srt://localhost:8890?streamid=read/live/<key>
+#
+# latency=200000 means 200ms in microseconds — minimum safe for LAN.
+# Increase to 500000 (500ms) if you see packet loss on WiFi.
+srt: true
+srtAddress: :8890
+
+# ─── HLS (LL-HLS) ─────────────────────────────────────────────────────────────
+# Low-Latency HLS: 3–4s end-to-end with 100ms partial segments.
+# hlsPartDuration=100ms is the lowest reliable value; go lower only on LAN.
+# hlsSegmentCount=3 keeps the playlist short — reduces player buffer fill time.
+hls: true
+hlsAddress: :8888
+hlsVariant: lowLatency           # LL-HLS — required for sub-4s latency
+hlsSegmentCount: 7               # Minimum required by MediaMTX for lowLatency variant
+hlsSegmentDuration: 500ms        # Shorter segments = lower latency (was 1s)
+hlsPartDuration: 100ms           # LL-HLS partial segments (was 200ms) — key latency lever
+hlsAllowOrigins: ["*"]           # hlsAllowOrigin is deprecated in this MediaMTX version
+
+# ─── WebRTC (WHEP playback / WHIP ingest) ─────────────────────────────────────
+# Sub-second latency (<300ms). Best option for browser playback.
+# WHEP playback URL: http://localhost:8889/live/<key>/whep
+# WHIP ingest URL:   http://localhost:8889/live/<key>/whip
+webrtc: true
+webrtcAddress: :8889
+webrtcAllowOrigin: "*"
+# ICE servers — localhost only in dev, no STUN needed
+webrtcLocalUDPAddress: :8889
+
+# ─── Authentication ───────────────────────────────────────────────────────────
+authMethod: internal
+authInternalUsers:
+  - user: any
+    permissions:
+      - action: api
+      - action: publish
+      - action: read
+      - action: playback
+      - action: metrics
+
+# ─── Recording ────────────────────────────────────────────────────────────────
+# MUST be mpegts (.ts) — clip-copy jobs use ffmpeg concat demuxer with .ts segments.
+# 2s segments balance: clip accuracy vs number of files.
+# Shorter = more accurate clip start/end but more files on disk.
+record: true
+recordPath: /recordings/%path/%Y-%m-%dT%H-%M-%S
+recordFormat: mpegts
+recordSegmentDuration: 2s
+recordDeleteAfter: 4h
+
+# ─── Paths ────────────────────────────────────────────────────────────────────
+# runOnReady / runOnNotReady fire shell scripts mounted into the container at
+# /hooks/.  The scripts use --post-file so BusyBox wget never has to deal with
+# JSON special characters in its own argv.  $MTX_PATH is set in the environment
+# by MediaMTX before exec, so the scripts can read it via the shell.
+#
+# The hook scripts live in clippingtool-infra/hooks/ and are mounted read-only
+# at /hooks/ by docker-compose.yml.
+paths:
+  # Match ingest stream paths: live/<stream_key> where key is 32 URL-safe base64 chars.
+  # This excludes forwarded RTMP destination sub-paths (UUIDs, 36 chars) which
+  # would otherwise create a spurious hook loop when MediaMTX restreams to itself.
+  "~^live/[-A-Za-z0-9_]{32}$":
+    record: true
+    recordFormat: mpegts
+    runOnAvailable: sh /hooks/stream-started.sh
+    runOnUnavailable: sh /hooks/stream-stopped.sh
+    runOnReady: sh /hooks/stream-started.sh
+    runOnNotReady: sh /hooks/stream-stopped.sh
+  # All other paths still recorded but no hooks
+  all_others:
+    record: true
+    recordFormat: mpegts

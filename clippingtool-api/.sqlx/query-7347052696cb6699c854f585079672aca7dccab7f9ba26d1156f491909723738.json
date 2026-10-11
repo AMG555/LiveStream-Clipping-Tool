@@ -1,0 +1,94 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT id, name, region, state, capacity_streams,\n               active_streams, cpu_percent::float8 AS \"cpu_percent?\", memory_percent::float8 AS \"memory_percent?\",\n               disk_used_bytes, network_in_bps, network_out_bps,\n               last_heartbeat_at, registered_at AS created_at\n        FROM   media_nodes\n        WHERE  id = $1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "region",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "state",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "capacity_streams",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 5,
+        "name": "active_streams",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 6,
+        "name": "cpu_percent?",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 7,
+        "name": "memory_percent?",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 8,
+        "name": "disk_used_bytes",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 9,
+        "name": "network_in_bps",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 10,
+        "name": "network_out_bps",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 11,
+        "name": "last_heartbeat_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 12,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      true,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "7347052696cb6699c854f585079672aca7dccab7f9ba26d1156f491909723738"
+}

@@ -1,0 +1,31 @@
+# docker-compose.override.yml — local development overrides
+#
+# This file is automatically merged with docker-compose.yml by Docker Compose.
+# It adds development-specific overrides: source mounts, hot reload, debug ports.
+#
+# DO NOT commit secrets or production values to this file.
+
+services:
+  api:
+    # Mount source code for faster development iteration
+    # Remove this if you want to test the full Docker build
+    # volumes:
+    #   - ../clippingtool-api/src:/app/src:ro
+    environment:
+      RUST_LOG: "clippingtool_api=debug,sqlx=warn,tower_http=debug"
+
+  worker-copy:
+    environment:
+      RUST_LOG: "clippingtool_worker=debug"
+
+  worker-cpu:
+    environment:
+      RUST_LOG: "clippingtool_worker=debug"
+
+  worker-thumb:
+    environment:
+      RUST_LOG: "clippingtool_worker=debug"
+
+  worker-publishing:
+    environment:
+      RUST_LOG: "clippingtool_worker=debug"

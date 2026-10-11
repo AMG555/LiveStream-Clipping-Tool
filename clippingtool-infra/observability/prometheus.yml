@@ -1,0 +1,29 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+# Load alerting rules. These fire alerts that Alertmanager routes to Slack/PagerDuty.
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  # ── Rust API ────────────────────────────────────────────────────────────────
+  - job_name: clippingtool-api
+    static_configs:
+      - targets: ['api:8080']
+    metrics_path: /metrics
+
+  # ── Media nodes ─────────────────────────────────────────────────────────────
+  # In production, replace with service discovery or add each node explicitly.
+  - job_name: clippingtool-media-nodes
+    static_configs:
+      - targets:
+          - 'media-agent:9998'
+        labels:
+          node: mediamtx-dev-01
+          region: local
+
+  # ── Redis ────────────────────────────────────────────────────────────────────
+  - job_name: redis
+    static_configs:
+      - targets: ['redis:6379']

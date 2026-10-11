@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE streams\n        SET    actual_state    = 'stopped',\n               desired_state   = 'stopped',\n               live_started_at = NULL,\n               updated_at      = NOW()\n        WHERE  stream_key = $1\n          AND  deleted_at IS NULL\n        RETURNING id, organization_id\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "organization_id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "5a0928bf52289b98410a16d5d8301ee644169b7e747fadd399fdadc3d632040c"
+}

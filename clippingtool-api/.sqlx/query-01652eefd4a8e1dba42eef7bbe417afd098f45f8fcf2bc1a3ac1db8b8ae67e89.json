@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE media_nodes\n         SET    active_streams = active_streams + 1,\n                updated_at     = NOW()\n         WHERE  id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "01652eefd4a8e1dba42eef7bbe417afd098f45f8fcf2bc1a3ac1db8b8ae67e89"
+}

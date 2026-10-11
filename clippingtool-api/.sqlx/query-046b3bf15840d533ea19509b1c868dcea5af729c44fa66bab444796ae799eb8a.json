@@ -1,0 +1,48 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE destinations d\n        SET    name       = COALESCE($3, d.name),\n               updated_at = NOW()\n        FROM   memberships m\n        WHERE  d.id              = $1\n          AND  m.organization_id = d.organization_id\n          AND  m.user_id         = $2\n          AND  d.deleted_at IS NULL\n        RETURNING d.id, d.name, d.platform, d.status, d.updated_at\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "platform",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "updated_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "046b3bf15840d533ea19509b1c868dcea5af729c44fa66bab444796ae799eb8a"
+}

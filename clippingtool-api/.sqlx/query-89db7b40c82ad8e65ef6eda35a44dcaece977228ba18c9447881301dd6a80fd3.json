@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE clips\n        SET    status        = 'ready',\n               output_key    = $2,\n               storage_bytes = $3,\n               updated_at    = NOW()\n        WHERE  id            = $1\n          AND  deleted_at    IS NULL\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "89db7b40c82ad8e65ef6eda35a44dcaece977228ba18c9447881301dd6a80fd3"
+}

@@ -1,0 +1,154 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            id,\n            name,\n            region,\n            country,\n            city,\n            hostname,\n            latitude            AS \"latitude: f64\",\n            longitude           AS \"longitude: f64\",\n            latency_profile,\n            processing_region,\n            provider,\n            api_base_url,\n            api_token_hash,\n            rtmp_port,\n            hls_port,\n            srt_port,\n            capacity_streams,\n            active_streams,\n            cpu_percent         AS \"cpu_percent: f64\",\n            network_in_bps,\n            disk_used_bytes,\n            network_quality_score AS \"network_quality_score: f64\",\n            last_heartbeat_at\n        FROM media_nodes\n        WHERE state             = 'active'\n          AND last_heartbeat_at > $1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "region",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "country",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "city",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "hostname",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "latitude: f64",
+        "type_info": "Numeric"
+      },
+      {
+        "ordinal": 7,
+        "name": "longitude: f64",
+        "type_info": "Numeric"
+      },
+      {
+        "ordinal": 8,
+        "name": "latency_profile",
+        "type_info": "Jsonb"
+      },
+      {
+        "ordinal": 9,
+        "name": "processing_region",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 10,
+        "name": "provider",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 11,
+        "name": "api_base_url",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 12,
+        "name": "api_token_hash",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 13,
+        "name": "rtmp_port",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 14,
+        "name": "hls_port",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 15,
+        "name": "srt_port",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 16,
+        "name": "capacity_streams",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 17,
+        "name": "active_streams",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 18,
+        "name": "cpu_percent: f64",
+        "type_info": "Numeric"
+      },
+      {
+        "ordinal": 19,
+        "name": "network_in_bps",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 20,
+        "name": "disk_used_bytes",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 21,
+        "name": "network_quality_score: f64",
+        "type_info": "Numeric"
+      },
+      {
+        "ordinal": 22,
+        "name": "last_heartbeat_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "2ef3808b6b3eb04c72e15bc9d0df7fe49c8ee8fd8436e9bd0347294279088778"
+}

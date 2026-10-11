@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE clips\n        SET    status     = 'failed',\n               updated_at = NOW()\n        WHERE  id         = $1\n          AND  deleted_at IS NULL\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c0cc7c418967fc21b671d1bb81f1112bea45c20232174dbe163c11652fc72de7"
+}

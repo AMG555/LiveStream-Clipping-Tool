@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                    UPDATE media_nodes\n                    SET    vultr_instance_id = $2,\n                           auto_provisioned  = true,\n                           updated_at        = NOW()\n                    WHERE  id = $1\n                    ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ad037589b3d7ac8ed58da35f4f7535cb03171904c1035bca0a6a18c1b7f4f2a8"
+}

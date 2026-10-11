@@ -1,0 +1,62 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT worker_pool,\n               COUNT(*)                                  AS total_workers,\n               COUNT(*) FILTER (WHERE state = 'ready')   AS ready_workers,\n               COUNT(*) FILTER (WHERE state = 'busy')    AS busy_workers,\n               COUNT(*) FILTER (WHERE state = 'draining') AS draining_workers,\n               SUM(max_concurrency)                      AS total_capacity,\n               SUM(active_jobs)                          AS total_active_jobs,\n               MAX(last_heartbeat_at)                    AS latest_heartbeat_at\n        FROM   worker_pool_members\n        WHERE  state != 'offline'\n        GROUP  BY worker_pool\n        ORDER  BY worker_pool\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "worker_pool",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "total_workers",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 2,
+        "name": "ready_workers",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 3,
+        "name": "busy_workers",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 4,
+        "name": "draining_workers",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 5,
+        "name": "total_capacity",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 6,
+        "name": "total_active_jobs",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 7,
+        "name": "latest_heartbeat_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "9d19a38bef2cf477e9de1c234fb94c2b202d20f88a0e7abaca1f6bc1d20aef95"
+}

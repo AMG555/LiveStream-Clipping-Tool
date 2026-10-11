@@ -1,0 +1,99 @@
+###############################################################################
+# MediaMTX configuration template for ClippingTool media nodes.
+#
+# Variables (replace before deploying):
+#   ${MEDIAMTX_RTMP_PORT}     — RTMP ingest port (default: 1935)
+#   ${MEDIAMTX_HLS_PORT}      — HLS playback port (default: 8888)
+#   ${MEDIAMTX_SRT_PORT}      — SRT ingest port (default: 8890)
+#   ${MEDIAMTX_API_PORT}      — HTTP API port (default: 9997)
+#   ${MEDIAMTX_API_TOKEN}     — Bearer token for API authentication
+#   ${NVME_MOUNT_PATH}        — NVMe mount path (e.g. /data)
+#   ${CONTROL_PLANE_URL}      — Control plane API base URL
+#   ${NODE_API_TOKEN}         — Token for control plane webhook callbacks
+#   ${NODE_ID}                — Node identifier (for webhook callbacks)
+###############################################################################
+
+# ─── Logging ─────────────────────────────────────────────────────────────────
+logLevel: info
+logDestinations: [stdout]
+
+# ─── API (internal management) ───────────────────────────────────────────────
+api: true
+apiAddress: 127.0.0.1:${MEDIAMTX_API_PORT}
+# IMPORTANT: the API is bound to 127.0.0.1 only.
+# The Rust control plane accesses it via the internal network through an SSH tunnel or
+# private network interface. Never expose port 9997 to the public internet.
+
+# ─── Metrics (Prometheus) ────────────────────────────────────────────────────
+metrics: true
+metricsAddress: 127.0.0.1:9998
+# Scraped by the monitoring agent. Not exposed to the public internet.
+
+# ─── RTMP (ingest) ───────────────────────────────────────────────────────────
+rtmp: true
+rtmpAddress: :${MEDIAMTX_RTMP_PORT}
+
+# Validate stream keys by calling the control plane before allowing publish.
+# The control plane returns 200 to allow, 401/403 to deny.
+rtmpServerKey: ""
+rtmpServerCert: ""
+
+# ─── SRT (ingest) ────────────────────────────────────────────────────────────
+# SRT provides lower-latency ingest than RTMP and handles packet loss better.
+# Encoder sends: srt://<host>:${MEDIAMTX_SRT_PORT}?streamid=live/<stream_key>
+# UFW MUST allow port ${MEDIAMTX_SRT_PORT}/udp — see provision-media-node.sh.
+srt: true
+srtAddress: :${MEDIAMTX_SRT_PORT}
+
+# ─── HLS (playback) ──────────────────────────────────────────────────────────
+hls: true
+hlsAddress: :${MEDIAMTX_HLS_PORT}
+hlsAlwaysRemux: false
+hlsVariant: lowLatency
+hlsSegmentCount: 7
+hlsSegmentDuration: 1s
+hlsPartDuration: 200ms
+hlsSegmentMaxSize: 50MB
+hlsAllowOrigin: "*"
+# TODO: restrict hlsAllowOrigin to your frontend domain in production
+
+# ─── Recording (DVR) ─────────────────────────────────────────────────────────
+# Recording is configured per-path in mediamtx-paths.yml.template.
+# Global recording defaults:
+record: true
+recordPath: ${NVME_MOUNT_PATH}/recordings/%path/%Y-%m-%dT%H-%M-%S.ts
+# CRITICAL: recordFormat MUST be mpegts (.ts) — NOT fmp4.
+# The FFmpeg clip-copy pipeline uses ffconcat on raw .ts segments.
+# fmp4 segments cannot be concatenated with -c copy due to init segment dependency.
+recordFormat: mpegts
+recordSegmentDuration: 60s
+# 1-minute segments — matches the recording_segments table granularity
+
+# ─── Authentication ───────────────────────────────────────────────────────────
+# Stream key validation: on publish, call the control plane to verify the stream key.
+# The control plane checks the key against stream_credentials table.
+authMethod: http
+authHTTPAddress: ${CONTROL_PLANE_URL}/v1/internal/mediamtx/auth
+# The control plane receives: action, path, protocol, query, sourceIP, user, password
+
+# ─── Paths ───────────────────────────────────────────────────────────────────
+# Paths are managed dynamically via the MediaMTX HTTP API by the Rust control plane.
+# See mediamtx-paths.yml.template for per-path configuration.
+pathDefaults:
+  record: true
+  recordFormat: mpegts
+  # Webhook: notify control plane when streams start/stop.
+  # MTX_PATH will be "live/<stream_key>" — the path name MediaMTX uses.
+  # MTX_QUERY contains the query string (protocol info for SRT).
+  runOnReady: >-
+    curl -s -X POST
+    -H "Authorization: Bearer ${NODE_API_TOKEN}"
+    -H "Content-Type: application/json"
+    -d "{\"path\":\"${MTX_PATH}\",\"protocol\":\"${MTX_QUERY}\"}"
+    ${CONTROL_PLANE_URL}/v1/internal/media-nodes/${NODE_ID}/stream-started
+  runOnNotReady: >-
+    curl -s -X POST
+    -H "Authorization: Bearer ${NODE_API_TOKEN}"
+    -H "Content-Type: application/json"
+    -d "{\"path\":\"${MTX_PATH}\"}"
+    ${CONTROL_PLANE_URL}/v1/internal/media-nodes/${NODE_ID}/stream-stopped

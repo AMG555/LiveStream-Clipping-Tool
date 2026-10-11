@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT d.rtmp_url, d.stream_key_encrypted\n        FROM   stream_destinations sd\n        JOIN   destinations d ON d.id = sd.destination_id\n        WHERE  sd.stream_id = $1\n          AND  sd.enabled = true\n          AND  d.deleted_at IS NULL\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "rtmp_url",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "stream_key_encrypted",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      true
+    ]
+  },
+  "hash": "93291a6f48900bfc87d5549369d0d2ae4b24584e499212e1b8122162741671e9"
+}

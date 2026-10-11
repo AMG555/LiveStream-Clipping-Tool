@@ -1,0 +1,69 @@
+# =============================================================================
+# Media Node Server — docker-compose.yml
+#
+# Deploy on: each dedicated MediaMTX server (MTX-01, MTX-02, MTX-N)
+#
+# This file is deployed independently on each media node.
+# Adding a new media node = deploy this file on a new server.
+# No changes to any other server required.
+#
+# Hardware per node (recommended):
+#   8–16 CPU cores
+#   32–64 GB RAM
+#   2 TB enterprise NVMe (recordings)
+#   1 Gbps network
+# =============================================================================
+
+version: "3.9"
+
+networks:
+  ct-media:
+    driver: bridge
+
+volumes:
+  recordings:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /data/recordings   # Mount enterprise NVMe here
+
+services:
+
+  mediamtx:
+    image: bluenviron/mediamtx:latest
+    container_name: ct-mediamtx
+    restart: always
+    network_mode: host           # Host networking for lowest RTMP latency
+    volumes:
+      - ./mediamtx.yml:/mediamtx.yml:ro
+      - recordings:/recordings
+    logging:
+      driver: json-file
+      options:
+        max-size: "200m"
+        max-file: "10"
+    deploy:
+      resources:
+        limits:
+          cpus: "12.0"
+          memory: 28G
+
+  media-agent:
+    image: ghcr.io/yourorg/clippingtool-media-agent:${VERSION:-latest}
+    container_name: ct-media-agent
+    restart: always
+    env_file: .env
+    network_mode: host
+    depends_on:
+      - mediamtx
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 256M

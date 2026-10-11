@@ -1,0 +1,101 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT c.id, c.title, c.status, c.source_asset_id, c.source_stream_id,\n               c.start_time, c.end_time, c.start_offset_ms, c.end_offset_ms,\n               c.output_key, c.version, c.organization_id,\n               c.created_at, c.updated_at\n        FROM   clips c\n        JOIN   memberships m ON m.organization_id = c.organization_id\n        WHERE  c.id = $1\n          AND  m.user_id = $2\n          AND  c.deleted_at IS NULL\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "source_asset_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 4,
+        "name": "source_stream_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 5,
+        "name": "start_time",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 6,
+        "name": "end_time",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 7,
+        "name": "start_offset_ms",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 8,
+        "name": "end_offset_ms",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 9,
+        "name": "output_key",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 10,
+        "name": "version",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 11,
+        "name": "organization_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 12,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 13,
+        "name": "updated_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "deffd32d0a945326db8bd466dabcb66614fd6bf4cfb0df8e95a68f076d1009b8"
+}

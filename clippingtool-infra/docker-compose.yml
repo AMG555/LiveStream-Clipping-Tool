@@ -1,0 +1,353 @@
+# =============================================================================
+# ClippingTool — Docker Compose
+#
+# Three-plane architecture:
+#   Control plane:   Rust API + PostgreSQL + Redis
+#   Media plane:     MediaMTX nodes (1..N, each a separate compose project)
+#   Processing plane: FFmpeg workers (1..N consumers of Redis queues)
+#
+# This file covers the full local development stack.
+# Production uses separate docker-compose files per server type.
+# See: infra/servers/control-plane/, infra/servers/media-node/, infra/servers/worker/
+# =============================================================================
+
+# ── Networks ───────────────────────────────────────────────────────────────────
+networks:
+  ct-internal:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
+
+# ── Volumes ───────────────────────────────────────────────────────────────────
+volumes:
+  postgres-data:
+  redis-data:
+  nvme-sim:        # Simulates NVMe storage for MediaMTX recordings (dev only)
+  mock-r2:         # Shared local R2 mock storage for clips and thumbnails
+
+services:
+
+  # ────────────────────────────────────────────────────────────────────────────
+  # CONTROL PLANE
+  # ────────────────────────────────────────────────────────────────────────────
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: ct-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB:       clippingtool
+      POSTGRES_USER:     clippingtool
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devpassword}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "5432:5432"
+    networks:
+      ct-internal:
+        ipv4_address: 172.28.0.10
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clippingtool"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: ct-redis
+    restart: unless-stopped
+    command: >
+      redis-server
+      --requirepass ${REDIS_PASSWORD:-devpassword}
+      --maxmemory 512mb
+      --maxmemory-policy allkeys-lru
+      --save 60 1000
+      --appendonly yes
+    volumes:
+      - redis-data:/data
+    ports:
+      - "6379:6379"
+    networks:
+      ct-internal:
+        ipv4_address: 172.28.0.11
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "redis-cli", "--no-auth-warning", "-a", "${REDIS_PASSWORD:-devpassword}", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: ..
+      dockerfile: clippingtool-api/Dockerfile
+      args:
+        # Increment to bust the cargo build cache layer when source changes
+        BUILD_VERSION: "19"
+    container_name: ct-api
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      RUST_ENV:            development
+      RUST_LOG:            info,clippingtool_api=debug
+      DATABASE_URL:        postgres://clippingtool:${POSTGRES_PASSWORD:-devpassword}@postgres:5432/clippingtool
+      SUPERUSER_DATABASE_URL: postgres://clippingtool:${POSTGRES_PASSWORD:-devpassword}@postgres:5432/clippingtool
+      # REDIS_URL is read from .env (supports Upstash or local ct-redis)
+      # Fallback to local Docker Redis if not set in .env
+      REDIS_URL:           ${REDIS_URL:-redis://:${REDIS_PASSWORD:-devpassword}@ct-redis:6379}
+      SUPABASE_AUTH_JWKS_URL: ${SUPABASE_AUTH_JWKS_URL}
+      SUPABASE_AUTH_AUDIENCE: ${SUPABASE_AUTH_AUDIENCE:-authenticated}
+      SUPABASE_PROJECT_REF: ${SUPABASE_PROJECT_REF}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      DEFAULT_REGION:      local
+      # Enable dev bypass for local testing — this allows the bootstrap endpoint
+      # and skips Supabase Auth JWT validation. Override to "false" for staging/prod.
+      AUTH_DEV_BYPASS:     ${AUTH_DEV_BYPASS:-true}
+      CREDENTIAL_ENCRYPTION_KEY: ${CREDENTIAL_ENCRYPTION_KEY:-}
+      WORKER_API_TOKEN:    ${WORKER_API_TOKEN:-dev-worker-token}
+      PLATFORM_ADMIN_EMAILS: "admin@clippingtool.dev"
+      # Allow Pages + localhost dev origins — tunnel origin is allowed via wildcard trycloudflare
+      ALLOWED_ORIGINS:     "https://clippingtool-web.pages.dev,http://localhost:5173,http://localhost:4173"
+      ALLOWED_REDIRECT_ORIGINS: "https://clippingtool-web.pages.dev,http://localhost:5173,http://localhost:4173"
+      PUBLIC_API_URL:      ${PUBLIC_API_URL:-https://buffer-salvation-ruby-gates.trycloudflare.com}
+    volumes:
+      - nvme-sim:/recordings
+      - mock-r2:/tmp/clippingtool/r2
+    ports:
+      - "8080:8080"
+    networks:
+      ct-internal:
+        ipv4_address: 172.28.0.20
+    mem_limit: 256m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ────────────────────────────────────────────────────────────────────────────
+  # MEDIA PLANE — MediaMTX node (dev: single node)
+  # ────────────────────────────────────────────────────────────────────────────
+
+  mediamtx:
+    # Use the ffmpeg variant — it includes shell, curl, and wget which are
+    # needed for runOnReady/runOnNotReady webhook callbacks to the API.
+    # The scratch-based "latest" image has no shell tools.
+    image: bluenviron/mediamtx:latest-ffmpeg
+    container_name: ct-mediamtx
+    restart: unless-stopped
+    volumes:
+      - ./mediamtx-dev.yml:/mediamtx.yml:ro
+      - ./hooks:/hooks:ro
+      - nvme-sim:/recordings
+    ports:
+      - "1935:1935"     # RTMP ingest
+      - "8890:8890/udp" # SRT ingest — srt://localhost:8890?streamid=live/<key>
+      - "8888:8888"     # HLS playback
+      - "8889:8889"     # WebRTC signaling (HTTP/WHEP)
+      - "8889:8889/udp" # WebRTC media (UDP)
+      - "9997:9997"     # MediaMTX API (internal only in production)
+    networks:
+      ct-internal:
+        ipv4_address: 172.28.0.30
+    mem_limit: 512m
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9997/v3/config/global/get"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # MediaMTX monitoring agent — registers this node with the control plane,
+  # sends heartbeats, and reports segment completions from the NVMe recording dir.
+  media-agent:
+    build:
+      context: ..
+      dockerfile: clippingtool-media-node/agent/Dockerfile
+    container_name: ct-media-agent
+    restart: unless-stopped
+    environment:
+      NODE_NAME:           mediamtx-dev-01
+      NODE_REGION:         local
+      CAPACITY_STREAMS:    "20"
+      PROVIDER:            mediamtx
+      CONTROL_PLANE_URL:   http://api:8080
+      NODE_API_TOKEN:      ${NODE_API_TOKEN:-dev-node-token}
+      MEDIAMTX_API_URL:    http://mediamtx:9997
+      RTMP_PORT:           "1935"
+      HLS_PORT:            "8888"
+      SRT_PORT:            "8890"
+      HEARTBEAT_INTERVAL_SECS: "15"
+      METRICS_PORT:        "9998"
+      RECORDING_PATH:      /recordings
+    ports:
+      - "9998:9998"   # Prometheus metrics
+    volumes:
+      - nvme-sim:/recordings
+    networks:
+      ct-internal:
+        ipv4_address: 172.28.0.31
+    mem_limit: 128m
+    depends_on:
+      mediamtx:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+
+  # ────────────────────────────────────────────────────────────────────────────
+  # PROCESSING PLANE — FFmpeg worker
+  # ────────────────────────────────────────────────────────────────────────────
+
+  # Copy pool worker — stream copy jobs (no re-encoding)
+  # MediaMTX nodes scale with live stream count.
+  # This worker scales with clip-copy queue depth — independently.
+  worker-copy:
+    build:
+      context: ..
+      dockerfile: clippingtool-worker/Dockerfile
+    container_name: ct-worker-copy
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      WORKER_REGION:         local
+      WORKER_POOL_TYPE:      copy
+      REDIS_URL:             ${REDIS_URL:-redis://:${REDIS_PASSWORD:-devpassword}@ct-redis:6379}
+      CONTROL_PLANE_URL:     http://api:8080
+      WORKER_API_TOKEN:      ${WORKER_API_TOKEN:-dev-worker-token}
+      CONCURRENCY_CLIP_COPY: "10"
+      WORK_DIR:              /tmp/clippingtool
+      RUST_LOG:              info,clippingtool_worker=debug
+    volumes:
+      - nvme-sim:/recordings
+      - mock-r2:/tmp/clippingtool/r2
+    networks:
+      ct-internal:
+        ipv4_address: 172.28.0.40
+    mem_limit: 512m
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # CPU pool worker — full H.264/H.265 transcoding (expensive)
+  # Scale this independently when transcode queue depth grows.
+  worker-cpu:
+    build:
+      context: ..
+      dockerfile: clippingtool-worker/Dockerfile
+    container_name: ct-worker-cpu
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      WORKER_REGION:          local
+      WORKER_POOL_TYPE:       cpu
+      REDIS_URL:              ${REDIS_URL:-redis://:${REDIS_PASSWORD:-devpassword}@ct-redis:6379}
+      CONTROL_PLANE_URL:      http://api:8080
+      WORKER_API_TOKEN:       ${WORKER_API_TOKEN:-dev-worker-token}
+      CONCURRENCY_TRANSCODE:  "2"
+      WORK_DIR:               /tmp/clippingtool
+      RUST_LOG:               info,clippingtool_worker=debug
+    volumes:
+      - nvme-sim:/recordings
+      - mock-r2:/tmp/clippingtool/r2
+    networks:
+      ct-internal:
+        ipv4_address: 172.28.0.41
+    mem_limit: 1024m
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # Thumbnail pool worker
+  worker-thumb:
+    build:
+      context: ..
+      dockerfile: clippingtool-worker/Dockerfile
+    container_name: ct-worker-thumb
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      WORKER_REGION:           local
+      WORKER_POOL_TYPE:        thumbnail
+      REDIS_URL:               ${REDIS_URL:-redis://:${REDIS_PASSWORD:-devpassword}@ct-redis:6379}
+      CONTROL_PLANE_URL:       http://api:8080
+      WORKER_API_TOKEN:        ${WORKER_API_TOKEN:-dev-worker-token}
+      CONCURRENCY_THUMBNAIL:   "4"
+      WORK_DIR:                /tmp/clippingtool
+      RUST_LOG:                info,clippingtool_worker=debug
+    volumes:
+      - mock-r2:/tmp/clippingtool/r2
+    networks:
+      ct-internal:
+        ipv4_address: 172.28.0.42
+    mem_limit: 256m
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # Publishing pool worker — RTMP push of finished clips to destinations.
+  # Fetches decrypted credentials from the control plane API and uses FFmpeg
+  # to deliver clips to YouTube/Facebook/custom RTMP.
+  worker-publishing:
+    build:
+      context: ..
+      dockerfile: clippingtool-worker/Dockerfile
+    container_name: ct-worker-publishing
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      WORKER_REGION:       local
+      WORKER_POOL_TYPE:    publishing
+      REDIS_URL:           ${REDIS_URL:-redis://:${REDIS_PASSWORD:-devpassword}@ct-redis:6379}
+      CONTROL_PLANE_URL:   http://api:8080
+      WORKER_API_TOKEN:    ${WORKER_API_TOKEN:-dev-worker-token}
+      WORK_DIR:            /tmp/clippingtool
+      RUST_LOG:            info,clippingtool_worker=debug
+    networks:
+      ct-internal:
+        ipv4_address: 172.28.0.43
+    mem_limit: 256m
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # ────────────────────────────────────────────────────────────────────────────
+  # OBSERVABILITY (optional — comment out for minimal dev stack)
+  # ────────────────────────────────────────────────────────────────────────────
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: ct-prometheus
+    restart: unless-stopped
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    networks:
+      ct-internal:
+        ipv4_address: 172.28.0.50
+    profiles:
+      - observability
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: ct-grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+    ports:
+      - "3001:3000"
+    networks:
+      ct-internal:
+        ipv4_address: 172.28.0.51
+    profiles:
+      - observability

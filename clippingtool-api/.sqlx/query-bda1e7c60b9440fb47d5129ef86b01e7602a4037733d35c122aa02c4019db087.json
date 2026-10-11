@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE processing_jobs\n        SET    status       = 'completed',\n               completed_at = NOW()\n        WHERE  id = $1\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "bda1e7c60b9440fb47d5129ef86b01e7602a4037733d35c122aa02c4019db087"
+}

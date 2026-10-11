@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE streams SET deleted_at = NOW(), desired_state = 'stopped', updated_at = NOW()\n         WHERE id = $1 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "63d55b5e5510ce5878330f5b652d104ff1b4a5482984eb3d5d95301de3a890e0"
+}

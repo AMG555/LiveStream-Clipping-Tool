@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT n.api_base_url\n        FROM   streams s\n        JOIN   media_nodes n ON n.id = s.active_media_node_id\n        WHERE  s.id = $1 AND s.deleted_at IS NULL\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "api_base_url",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "d1f0d61dfded149431408c5f6b02c9b587531d263363b879d2ec0071c1acb542"
+}

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO memberships (user_id, organization_id, role)\n        VALUES ($1, $2, 'owner')\n        ON CONFLICT (organization_id, user_id)\n        DO UPDATE SET role = 'owner'\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cb5e6a0b8e52946f6d7308e83cdb8b005c4aa5974ae9c60e9b087b21aa282792"
+}

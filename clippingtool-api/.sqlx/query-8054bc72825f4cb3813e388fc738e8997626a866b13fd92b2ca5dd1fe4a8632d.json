@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                INSERT INTO users (auth_user_id, email, display_name, status)\n                VALUES ($1, $2, $3, 'active')\n                ON CONFLICT (email) DO UPDATE\n                    SET auth_user_id = EXCLUDED.auth_user_id,\n                        updated_at   = NOW()\n                RETURNING id, auth_user_id, email, display_name\n                ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "auth_user_id",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "email",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "display_name",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      true
+    ]
+  },
+  "hash": "8054bc72825f4cb3813e388fc738e8997626a866b13fd92b2ca5dd1fe4a8632d"
+}

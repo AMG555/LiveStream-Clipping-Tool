@@ -1,0 +1,34 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT organization_id, actual_state, desired_state FROM streams\n         WHERE id = $1 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "organization_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "actual_state",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "desired_state",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "dd70a14fbb5aa6afa0ad9f647d9a8026ab979888790dcfba6399d10252cd59fb"
+}

@@ -1,0 +1,97 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT id, title, status, source_asset_id, source_stream_id,\n               start_time, end_time, start_offset_ms, end_offset_ms,\n               output_key, version, created_at, updated_at\n        FROM   clips\n        WHERE  organization_id = $1\n          AND  deleted_at IS NULL\n          AND  ($4::text IS NULL OR status = $4)\n          AND  ($3::timestamptz IS NULL OR created_at < $3)\n        ORDER  BY created_at DESC\n        LIMIT  $2\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "source_asset_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 4,
+        "name": "source_stream_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 5,
+        "name": "start_time",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 6,
+        "name": "end_time",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 7,
+        "name": "start_offset_ms",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 8,
+        "name": "end_offset_ms",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 9,
+        "name": "output_key",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 10,
+        "name": "version",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 11,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 12,
+        "name": "updated_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "Timestamptz",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "ee8db0af44b06aa971ff09036c343d583474fcbaefa91109b16525079148ad89"
+}

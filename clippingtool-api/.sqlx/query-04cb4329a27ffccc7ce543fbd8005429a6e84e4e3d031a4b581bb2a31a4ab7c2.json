@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO users (email, display_name, status)\n        VALUES ($1, $2, 'active')\n        ON CONFLICT (email)\n        DO UPDATE SET display_name = COALESCE(users.display_name, EXCLUDED.display_name)\n        RETURNING id, email, display_name\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "email",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "display_name",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "04cb4329a27ffccc7ce543fbd8005429a6e84e4e3d031a4b581bb2a31a4ab7c2"
+}

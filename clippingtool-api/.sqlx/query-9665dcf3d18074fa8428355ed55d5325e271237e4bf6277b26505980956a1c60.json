@@ -1,0 +1,77 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT c.id, c.organization_id, c.status, c.output_key,\n               c.source_asset_id, c.source_stream_id,\n               c.start_time, c.end_time,\n               c.start_offset_ms, c.end_offset_ms\n        FROM   clips c\n        JOIN   memberships m ON m.organization_id = c.organization_id\n        WHERE  c.id = $1\n          AND  m.user_id = $2\n          AND  c.deleted_at IS NULL\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "organization_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "output_key",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "source_asset_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 5,
+        "name": "source_stream_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 6,
+        "name": "start_time",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 7,
+        "name": "end_time",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 8,
+        "name": "start_offset_ms",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 9,
+        "name": "end_offset_ms",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "9665dcf3d18074fa8428355ed55d5325e271237e4bf6277b26505980956a1c60"
+}

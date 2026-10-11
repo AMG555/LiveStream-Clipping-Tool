@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT d.organization_id\n            FROM   destinations d\n            JOIN   memberships m ON m.organization_id = d.organization_id\n            WHERE  d.id      = $1\n              AND  m.user_id = $2\n              AND  d.deleted_at IS NULL\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "organization_id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f8f9635cb8743f5afac095e84e11e05957ae30802a370f7427f6b749d95964e0"
+}

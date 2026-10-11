@@ -1,0 +1,82 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT s.organization_id,\n               s.stream_key            AS old_key,\n               s.active_media_node_id,\n               s.desired_state,\n               s.enable_recording,\n               n.provider              AS \"provider?\",\n               n.api_base_url          AS \"api_base_url?\",\n               n.rtmp_port             AS \"rtmp_port?\",\n               n.hls_port              AS \"hls_port?\",\n               n.srt_port              AS \"srt_port?\",\n               n.hostname              AS \"hostname?\"\n        FROM   streams s\n        LEFT   JOIN media_nodes n ON n.id = s.active_media_node_id\n        WHERE  s.id = $1 AND s.deleted_at IS NULL\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "organization_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "old_key",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "active_media_node_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "desired_state",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "enable_recording",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 5,
+        "name": "provider?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "api_base_url?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "rtmp_port?",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 8,
+        "name": "hls_port?",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 9,
+        "name": "srt_port?",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 10,
+        "name": "hostname?",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "cced223d7713c1828163d9b52554bc1ccbcc15b043b04e8cc8f59815b98820dc"
+}

@@ -1,0 +1,436 @@
+# ==============================================================================
+# ClippingTool — Prometheus Alerting Rules
+# ==============================================================================
+# Load this file via prometheus.yml:
+#   rule_files:
+#     - /etc/prometheus/alerts.yml
+#
+# Severity levels:
+#   critical  — page immediately (PagerDuty), data loss or total outage risk
+#   warning   — notify (Slack), degraded state that needs attention within 1h
+#   info      — informational, no immediate action required
+# ==============================================================================
+
+groups:
+
+  # ── 1. Media Node Health ────────────────────────────────────────────────────
+  - name: media_node_health
+    rules:
+
+      - alert: MediaNodeHeartbeatStale
+        # Fires when a media node has not heartbeated for > 2 minutes.
+        # The HeartbeatMonitor background task fires at 90s; this alert fires
+        # independently from Prometheus so both paths catch node failures.
+        expr: |
+          (time() - clippingtool_media_node_last_heartbeat_timestamp) > 120
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Media node {{ $labels.node_id }} heartbeat stale"
+          description: >
+            Node {{ $labels.node_id }} ({{ $labels.region }}) has not heartbeated
+            for {{ $value | humanizeDuration }}. Live streams on this node are at
+            risk. Check agent logs and restart the agent if the node is healthy.
+          runbook_url: "https://docs.clippingtool.io/runbook#media-node-offline"
+
+      - alert: MediaNodeHighCPU
+        expr: |
+          clippingtool_media_node_cpu_percent > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Media node {{ $labels.node_id }} CPU > 85%"
+          description: >
+            Node {{ $labels.node_id }} CPU has been above 85% for 5 minutes
+            (current: {{ $value }}%). New ingest streams may be refused. Consider
+            adding a burst node or rebalancing streams.
+          runbook_url: "https://docs.clippingtool.io/runbook#high-cpu"
+
+      - alert: MediaNodeHighMemory
+        expr: |
+          clippingtool_media_node_memory_percent > 90
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Media node {{ $labels.node_id }} memory > 90%"
+          description: >
+            Node {{ $labels.node_id }} memory has been above 90% for 3 minutes
+            (current: {{ $value }}%). OOM kill risk. Investigate large recordings
+            or HLS playlist accumulation.
+          runbook_url: "https://docs.clippingtool.io/runbook#high-memory"
+
+      - alert: MediaNodeAtCapacity
+        # Fires when a node has ≥ 95% of its declared capacity_streams in use.
+        expr: |
+          (clippingtool_media_node_active_streams / clippingtool_media_node_capacity_streams) >= 0.95
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Media node {{ $labels.node_id }} near stream capacity"
+          description: >
+            Node {{ $labels.node_id }} is at {{ $value | humanizePercentage }}
+            capacity. New stream placements will be refused if the scheduler
+            cannot find another node. Scale out or enable burst nodes.
+          runbook_url: "https://docs.clippingtool.io/runbook#capacity"
+
+      - alert: AllMediaNodesOffline
+        # No healthy (non-offline, non-draining) nodes available at all.
+        expr: |
+          count(clippingtool_media_node_state{state!~"offline|draining"}) == 0
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "All media nodes are offline — ingest unavailable"
+          description: >
+            No healthy media nodes are registered. All new stream placements
+            will fail. Check node agent processes and network connectivity.
+          runbook_url: "https://docs.clippingtool.io/runbook#all-nodes-offline"
+
+  # ── 2. Stream Health ────────────────────────────────────────────────────────
+  - name: stream_health
+    rules:
+
+      - alert: StreamsDegradedHigh
+        # More than 5 streams in degraded state simultaneously.
+        expr: |
+          count(clippingtool_stream_state{actual_state="degraded"}) > 5
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $value }} streams in degraded state"
+          description: >
+            {{ $value }} streams are currently in the degraded state, indicating
+            encoder disconnects or node failures. Check node health and encoder
+            connectivity. The reconciler will auto-recover streams when encoders
+            reconnect.
+          runbook_url: "https://docs.clippingtool.io/runbook#degraded-streams"
+
+      - alert: StreamsDegradedWarning
+        expr: |
+          count(clippingtool_stream_state{actual_state="degraded"}) > 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $value }} stream(s) degraded for > 2 minutes"
+          description: >
+            {{ $value }} stream(s) have been degraded for more than 2 minutes.
+            The reconciler marks streams degraded when the encoder disconnects.
+            A stream self-heals when the encoder reconnects within the window.
+          runbook_url: "https://docs.clippingtool.io/runbook#degraded-streams"
+
+      - alert: StreamFailedState
+        # A stream has exceeded MAX_RECONCILE_FAILURES (3) and been marked failed.
+        expr: |
+          count(clippingtool_stream_state{actual_state="failed"}) > 0
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $value }} stream(s) in failed state"
+          description: >
+            {{ $value }} stream(s) have failed 3 consecutive reconciliation
+            attempts and been marked as failed. Manual intervention required.
+            Streams will not self-heal from failed state.
+          runbook_url: "https://docs.clippingtool.io/runbook#failed-streams"
+
+  # ── 3. Worker Queue Depth ───────────────────────────────────────────────────
+  - name: worker_queues
+    rules:
+
+      - alert: ClipQueueBacklogHigh
+        # Redis clip-copy queue depth > 50 jobs → SLA breach risk.
+        expr: |
+          clippingtool_queue_depth{queue="ct:queue:clip-copy-high"} +
+          clippingtool_queue_depth{queue="ct:queue:clip-copy-normal"} > 50
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Clip copy queue backlog > 50 jobs"
+          description: >
+            The combined clip-copy queue depth is {{ $value }} jobs and has been
+            above 50 for 5 minutes. Users will experience clip delivery delays.
+            Check worker pod count; the autoscaler may need tuning.
+          runbook_url: "https://docs.clippingtool.io/runbook#queue-backlog"
+
+      - alert: TranscodeQueueBacklogHigh
+        expr: |
+          clippingtool_queue_depth{queue="ct:queue:clip-transcode"} > 20
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Transcode queue backlog > 20 jobs"
+          description: >
+            The transcode queue depth is {{ $value }} jobs. Export operations
+            will be delayed. Scale up heavy worker pool.
+          runbook_url: "https://docs.clippingtool.io/runbook#queue-backlog"
+
+  # ── 4. Recording Continuity ─────────────────────────────────────────────────
+  - name: recording_continuity
+    rules:
+
+      - alert: RecordingSegmentGap
+        # Fires when a stream's segment reporter has not sent a new segment
+        # for > 90 seconds while the stream is live (indicates HLS write stall).
+        expr: |
+          (time() - clippingtool_segment_last_reported_timestamp{stream_state="live"}) > 90
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Recording gap detected on stream {{ $labels.stream_id }}"
+          description: >
+            Stream {{ $labels.stream_id }} has been live but no new recording
+            segment was reported for {{ $value | humanizeDuration }}.
+            Recordings may have a gap. Check MediaMTX HLS output path and
+            NVMe disk availability on node {{ $labels.node_id }}.
+          runbook_url: "https://docs.clippingtool.io/runbook#recording-gap"
+
+      - alert: RecordingArchiveBacklog
+        # Many segments waiting to be archived to R2.
+        expr: |
+          clippingtool_segments_pending_archive > 500
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $value }} recording segments pending R2 archive"
+          description: >
+            {{ $value }} segments have been recorded but not yet archived to R2.
+            If this persists, NVMe disk may fill up and recording will stop.
+            Check R2 upload worker and network connectivity.
+          runbook_url: "https://docs.clippingtool.io/runbook#archive-backlog"
+
+  # ── 5. API & Infrastructure ─────────────────────────────────────────────────
+  - name: api_health
+    rules:
+
+      - alert: APIHighErrorRate
+        # >5% of all API requests returning 5xx for 2 minutes.
+        expr: |
+          (
+            rate(http_requests_total{status=~"5.."}[2m])
+            /
+            rate(http_requests_total[2m])
+          ) > 0.05
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "API 5xx error rate > 5%"
+          description: >
+            The API error rate is {{ $value | humanizePercentage }} over the last
+            2 minutes. Check recent deployments and DB connection pool status.
+          runbook_url: "https://docs.clippingtool.io/runbook#api-errors"
+
+      - alert: APIHighLatency
+        # p95 response time > 2s for 5 minutes.
+        expr: |
+          histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API p95 latency > 2s"
+          description: >
+            The 95th-percentile API response time is {{ $value }}s. Users
+            will experience slow load times. Check DB query performance and
+            Redis latency.
+          runbook_url: "https://docs.clippingtool.io/runbook#high-latency"
+
+      - alert: RedisDown
+        expr: |
+          up{job="redis"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Redis is unreachable"
+          description: >
+            The Redis instance has been unreachable for 1 minute. Job queues,
+            rate limiting, and JWKS cache are all unavailable. The API will
+            reject authenticated requests.
+          runbook_url: "https://docs.clippingtool.io/runbook#redis-down"
+
+  # ── 6. SLO: Error Budget Burn Rate ─────────────────────────────────────────
+  # Multi-window error budget burn rate alerts (Google SRE Book §5).
+  #
+  # SLO:   99.5% availability over a 30-day rolling window.
+  # Error budget: 0.5% × 30d = ~3.6 hours of allowed downtime per month.
+  #
+  # Burn rate alerts fire well before the budget is exhausted, at two speeds:
+  #   Fast (14×):  1h  window → page now (budget runs out in ~2h)
+  #   Slow (6×):   6h  window → page in business hours (budget runs out in ~5d)
+  #   Ticket (3×): 24h window → file ticket (budget runs out in ~10d)
+  #
+  # Reference: https://sre.google/workbook/alerting-on-slos/
+  - name: slo_error_budget
+    rules:
+
+      # ── Fast burn: page immediately ───────────────────────────────────────────
+      - alert: SLOErrorBudgetBurnFast
+        expr: |
+          (
+            rate(http_requests_total{status=~"5.."}[1h])
+            /
+            rate(http_requests_total[1h])
+          ) > 14 * (1 - 0.995)
+        for: 2m
+        labels:
+          severity: critical
+          slo: api_availability
+        annotations:
+          summary: "SLO error budget burning fast (14× rate)"
+          description: >
+            Error rate is {{ $value | humanizePercentage }} — 14× the allowed SLO
+            burn rate. At this rate the entire 30-day error budget will be exhausted
+            in ~2 hours. Investigate immediately.
+          runbook_url: "https://docs.clippingtool.io/runbook#slo-burn"
+
+      # ── Slow burn: page during business hours ─────────────────────────────────
+      - alert: SLOErrorBudgetBurnSlow
+        expr: |
+          (
+            rate(http_requests_total{status=~"5.."}[6h])
+            /
+            rate(http_requests_total[6h])
+          ) > 6 * (1 - 0.995)
+        for: 15m
+        labels:
+          severity: warning
+          slo: api_availability
+        annotations:
+          summary: "SLO error budget burning at 6× rate over 6h"
+          description: >
+            Error rate averaged over 6h is {{ $value | humanizePercentage }} —
+            6× the allowed SLO burn rate. Budget will run out in ~5 days.
+            Investigate during business hours.
+          runbook_url: "https://docs.clippingtool.io/runbook#slo-burn"
+
+      # ── Slow burn: create ticket ──────────────────────────────────────────────
+      - alert: SLOErrorBudgetBurnTicket
+        expr: |
+          (
+            rate(http_requests_total{status=~"5.."}[24h])
+            /
+            rate(http_requests_total[24h])
+          ) > 3 * (1 - 0.995)
+        for: 1h
+        labels:
+          severity: info
+          slo: api_availability
+        annotations:
+          summary: "SLO error budget burning at 3× rate over 24h — create ticket"
+          description: >
+            Error rate averaged over 24h is {{ $value | humanizePercentage }} —
+            3× the allowed SLO burn rate. Budget will run out in ~10 days.
+            Create an incident ticket and investigate root cause.
+          runbook_url: "https://docs.clippingtool.io/runbook#slo-burn"
+
+  # ── 7. SLO: Clip processing latency ────────────────────────────────────────
+  # P99 clip-copy job latency SLO: clips should complete within 30 seconds.
+  - name: slo_clip_latency
+    rules:
+
+      - alert: ClipP99LatencyBreached
+        expr: |
+          histogram_quantile(0.99,
+            rate(clippingtool_clip_job_duration_seconds_bucket{pool="copy"}[10m])
+          ) > 30
+        for: 5m
+        labels:
+          severity: warning
+          slo: clip_latency
+        annotations:
+          summary: "Clip copy P99 latency > 30s"
+          description: >
+            The 99th-percentile clip-copy job duration is {{ $value }}s, above the
+            30s SLO target. Users creating clips are experiencing delays.
+            Check copy worker CPU and Redis queue depth.
+          runbook_url: "https://docs.clippingtool.io/runbook#clip-latency"
+
+  # ── 8. DVR Archival Health ─────────────────────────────────────────────────
+  # These alerts protect the zero-data-loss DVR guarantee.
+  # Architecture: MediaMTX writes .ts segments to NVMe (local_retain = 4h),
+  # DvrArchiver uploads to R2, deletes local file only after confirmed upload.
+  # If archival falls behind, NVMe fills and recording stops — critical for news.
+  - name: dvr_archival
+    rules:
+
+      - alert: DvrArchivalLagCritical
+        # No successful DVR upload in the last 2× local_retain window (8h).
+        # At this point NVMe is filling fast — streams may crash within hours.
+        expr: |
+          (time() - clippingtool_dvr_last_successful_upload_timestamp) > 28800
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "DVR archival stalled on node {{ $labels.node_id }} (> 8h)"
+          description: >
+            Node {{ $labels.node_id }} has not successfully archived a DVR segment
+            to R2 for {{ $value | humanizeDuration }}. NVMe disk will fill within
+            hours and recording will stop. Check DVR archiver logs, R2 credentials,
+            and network connectivity. With 3 streams at 6 Mbps, the 160 GB NVMe
+            fills in ~20h total — less if already partially full.
+          runbook_url: "https://docs.clippingtool.io/runbook#dvr-archival-stalled"
+
+      - alert: DvrArchivalLagWarning
+        # No successful DVR upload for 2h — still safe but needs investigation.
+        expr: |
+          (time() - clippingtool_dvr_last_successful_upload_timestamp) > 7200
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "DVR archival lag > 2h on node {{ $labels.node_id }}"
+          description: >
+            Node {{ $labels.node_id }} has not uploaded a DVR segment to R2 for
+            {{ $value | humanizeDuration }}. This is within the safe window (4h
+            local retain) but R2 connectivity should be investigated before the
+            lag reaches 4h and local files start expiring without being uploaded.
+          runbook_url: "https://docs.clippingtool.io/runbook#dvr-archival-lag"
+
+      - alert: MediaNodeNvmeDiskHigh
+        # NVMe disk usage > 75% — approaching the 80% safety ceiling.
+        # At 3 streams × 6 Mbps: 160 GB fills in ~20h. 75% = 120 GB used.
+        expr: |
+          clippingtool_media_node_disk_used_bytes
+          / clippingtool_media_node_disk_total_bytes > 0.75
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Media node {{ $labels.node_id }} NVMe > 75% full"
+          description: >
+            Node {{ $labels.node_id }} NVMe is {{ $value | humanizePercentage }}
+            full. At current fill rate, the disk will be full within hours.
+            Check DVR archival pipeline — segments may not be uploading to R2.
+            If archival is working, the number of streams on this node is too high
+            for the configured local_retain window.
+          runbook_url: "https://docs.clippingtool.io/runbook#disk-full"
+
+      - alert: MediaNodeNvmeDiskCritical
+        # NVMe > 90% — imminent recording failure.
+        expr: |
+          clippingtool_media_node_disk_used_bytes
+          / clippingtool_media_node_disk_total_bytes > 0.90
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Media node {{ $labels.node_id }} NVMe > 90% full — recording at risk"
+          description: >
+            Node {{ $labels.node_id }} NVMe is {{ $value | humanizePercentage }}
+            full. Recording will stop when the disk reaches 100%. Immediate
+            intervention required: check DVR archival, manually delete old segments,
+            or drain streams to another node.
+          runbook_url: "https://docs.clippingtool.io/runbook#disk-critical"

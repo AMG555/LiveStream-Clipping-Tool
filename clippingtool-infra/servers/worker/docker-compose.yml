@@ -1,0 +1,57 @@
+# =============================================================================
+# Worker (Processing Plane) Server — docker-compose.yml
+#
+# Deploy on: each dedicated FFmpeg worker server (FF-01, FF-02, FF-N)
+#
+# Workers consume jobs from Redis queues.
+# Adding a worker = deploy this file on a new server.
+# No architecture change required.
+#
+# Hardware per node (recommended):
+#   16–32 CPU cores
+#   64 GB RAM
+#   1–2 TB NVMe (temp job working directory)
+#   1 Gbps network
+# =============================================================================
+
+version: "3.9"
+
+networks:
+  ct-worker:
+    driver: bridge
+
+volumes:
+  worker-tmp:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /data/worker-tmp   # Mount NVMe here for fast job temp storage
+
+services:
+
+  worker:
+    image: ghcr.io/yourorg/clippingtool-worker:${VERSION:-latest}
+    container_name: ct-worker
+    restart: always
+    env_file: .env
+    volumes:
+      - worker-tmp:/tmp/clippingtool
+    networks:
+      - ct-worker
+    logging:
+      driver: json-file
+      options:
+        max-size: "200m"
+        max-file: "10"
+    deploy:
+      resources:
+        limits:
+          cpus: "28.0"
+          memory: 56G
+
+  # Uncomment to run multiple workers on the same server
+  # (only makes sense if you have GPU workers on separate queues)
+  # worker-gpu:
+  #   image: ghcr.io/yourorg/clippingtool-worker-gpu:${VERSION:-latest}
+  #   ...

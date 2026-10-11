@@ -1,0 +1,20 @@
+# =============================================================================
+# MVP Vultr environment — terraform.tfvars
+# Copy this file to terraform.tfvars and fill in your values.
+# Never commit terraform.tfvars to version control (it's in .gitignore).
+# =============================================================================
+
+# Get from: https://my.vultr.com/settings/#settingsapi
+vultr_api_key = "your-vultr-api-key"
+
+# Get from: Vultr account → SSH Keys
+# Upload your public key first, then paste the resulting key ID here.
+ssh_key_id = "your-ssh-key-id"
+
+# Region — bom = Mumbai (best for India traffic)
+# Other options: sgp (Singapore), lhr (London), ewr (New Jersey), ams (Amsterdam)
+region = "bom"
+
+# Start with 1 of each. Scale by incrementing these.
+media_node_count = 1
+worker_count     = 1

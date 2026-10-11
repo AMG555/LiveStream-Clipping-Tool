@@ -1,0 +1,34 @@
+# ── Rust build artifacts ──────────────────────────────────────────────────────
+# These are GBs of compiled objects — never send to Docker daemon
+**/target/
+
+# ── Frontend build artifacts ──────────────────────────────────────────────────
+clippingtool-web/node_modules/
+clippingtool-web/.svelte-kit/
+clippingtool-web/build/
+clippingtool-web/dist/
+
+# ── Local secrets / environment files ─────────────────────────────────────────
+**/.env
+**/.env.local
+**/.env.*.local
+
+# ── Git ───────────────────────────────────────────────────────────────────────
+.git/
+.gitignore
+
+# ── Editor / IDE ──────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+**/*.swp
+**/*.swo
+
+# ── OS artefacts ──────────────────────────────────────────────────────────────
+**/.DS_Store
+**/Thumbs.db
+
+# ── Docs (not needed inside any image) ───────────────────────────────────────
+clippingtool-docs/
+
+# ── Infra config (not needed inside any image) ────────────────────────────────
+clippingtool-infra/

@@ -1,0 +1,58 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT sd.id, sd.destination_id, sd.enabled, sd.created_at,\n               d.name AS dest_name, d.platform, d.status AS dest_status\n        FROM   stream_destinations sd\n        JOIN   destinations d ON d.id = sd.destination_id\n        WHERE  sd.stream_id = $1\n          AND  d.deleted_at IS NULL\n        ORDER  BY sd.created_at ASC\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "destination_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "enabled",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 3,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 4,
+        "name": "dest_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "platform",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "dest_status",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "f9b7a2d21abce9b96bc59003421e5885664b5f891a6d08127ba0ea15b3293520"
+}

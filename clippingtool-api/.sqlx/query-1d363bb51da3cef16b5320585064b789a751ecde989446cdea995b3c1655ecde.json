@@ -1,0 +1,89 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT s.id, s.name, s.actual_state, s.desired_state, s.stream_key,\n               s.organization_id, s.ingest_url, s.playback_url, s.active_media_node_id,\n               s.last_error, s.created_at, s.updated_at\n        FROM   streams s\n        JOIN   memberships m ON m.organization_id = s.organization_id\n        WHERE  s.id = $1\n          AND  m.user_id = $2\n          AND  s.deleted_at IS NULL\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "actual_state",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "desired_state",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "stream_key",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "organization_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 6,
+        "name": "ingest_url",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "playback_url",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 8,
+        "name": "active_media_node_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 9,
+        "name": "last_error",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 10,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 11,
+        "name": "updated_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "1d363bb51da3cef16b5320585064b789a751ecde989446cdea995b3c1655ecde"
+}

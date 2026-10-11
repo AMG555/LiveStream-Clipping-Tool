@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            COALESCE(SUM(CASE WHEN c.storage_bytes IS NOT NULL THEN c.storage_bytes ELSE 0 END), 0)::BIGINT    AS \"tracked_bytes!: i64\",\n            COUNT(CASE WHEN c.storage_bytes IS NULL  THEN 1 END)                                                AS untracked_clips\n        FROM   clips c\n        JOIN   memberships m ON m.organization_id = c.organization_id\n        WHERE  m.user_id     = $1\n          AND  ($2::uuid IS NULL OR c.organization_id = $2)\n          AND  c.status      = 'ready'\n          AND  c.deleted_at  IS NULL\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tracked_bytes!: i64",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 1,
+        "name": "untracked_clips",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "63fcc8f0e24971ba6ea6799886faf77fa303a6787672641374e685257f4c745f"
+}

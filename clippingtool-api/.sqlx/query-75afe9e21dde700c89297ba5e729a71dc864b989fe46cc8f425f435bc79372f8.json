@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT c.id, c.output_key\n        FROM   clips c\n        JOIN   memberships m ON m.organization_id = c.organization_id\n        WHERE  c.id        = ANY($1)\n          AND  m.user_id   = $2\n          AND  c.status    = 'ready'\n          AND  c.output_key IS NOT NULL\n          AND  c.deleted_at IS NULL\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "output_key",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "75afe9e21dde700c89297ba5e729a71dc864b989fe46cc8f425f435bc79372f8"
+}

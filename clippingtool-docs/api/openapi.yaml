@@ -1,0 +1,505 @@
+openapi: "3.1.0"
+
+info:
+  title: ClippingTool API
+  version: "1.0.0"
+  description: |
+    ClippingTool control plane API.
+
+    All endpoints require authentication via Bearer JWT token unless marked public.
+    All tenant-scoped resources require an `organization_id` path parameter or are
+    automatically scoped to the authenticated user's current organization.
+
+    Error responses always follow the structure:
+    ```json
+    {
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "Human-readable description",
+        "details": {}
+      }
+    }
+    ```
+
+servers:
+  - url: https://api.clippingtool.com
+    description: Production
+  - url: http://localhost:8080
+    description: Local development
+
+security:
+  - BearerAuth: []
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              example: VALIDATION_ERROR
+            message:
+              type: string
+              example: Title is required
+            details:
+              type: object
+
+    Pagination:
+      type: object
+      required: [page, page_size, total_items, total_pages]
+      properties:
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total_items:
+          type: integer
+        total_pages:
+          type: integer
+
+    Organization:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        plan:
+          type: string
+          enum: [free, pro, enterprise]
+        created_at:
+          type: string
+          format: date-time
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        display_name:
+          type: string
+        avatar_url:
+          type: string
+        mfa_enabled:
+          type: boolean
+
+    Stream:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        organization_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        status:
+          type: string
+          enum: [inactive, live, error]
+        is_24_7:
+          type: boolean
+        media_node_id:
+          type: string
+          format: uuid
+        rtmp_ingest_url:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    Clip:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        organization_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        status:
+          type: string
+          enum: [draft, processing, ready, error]
+        current_version:
+          type: integer
+        source_recording_id:
+          type: string
+          format: uuid
+        source_start_time:
+          type: string
+          format: date-time
+        source_end_time:
+          type: string
+          format: date-time
+        created_by:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+
+    ProcessingJob:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [clip_copy, clip_transcode, thumbnail, media_processing, publishing]
+        status:
+          type: string
+          enum: [queued, running, complete, failed, dead]
+        attempts:
+          type: integer
+        queued_at:
+          type: string
+          format: date-time
+        completed_at:
+          type: string
+          format: date-time
+
+paths:
+
+  # ─── Auth ────────────────────────────────────────────────────────────────────
+
+  /v1/auth/login:
+    post:
+      summary: Authenticate with email and password
+      security: []
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+      responses:
+        "200":
+          description: Authentication successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                  user:
+                    $ref: "#/components/schemas/User"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /v1/auth/logout:
+    post:
+      summary: Invalidate session
+      tags: [Auth]
+      responses:
+        "204":
+          description: Logged out
+
+  /v1/auth/me:
+    get:
+      summary: Get current authenticated user
+      tags: [Auth]
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  # ─── Organizations ───────────────────────────────────────────────────────────
+
+  /v1/organizations:
+    get:
+      summary: List organizations the current user is a member of
+      tags: [Organizations]
+      responses:
+        "200":
+          description: List of organizations
+    post:
+      summary: Create a new organization
+      tags: [Organizations]
+      responses:
+        "201":
+          description: Created organization
+
+  /v1/organizations/{org_id}:
+    parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      summary: Get organization details
+      tags: [Organizations]
+      responses:
+        "200":
+          description: Organization
+    patch:
+      summary: Update organization settings
+      tags: [Organizations]
+      responses:
+        "200":
+          description: Updated organization
+
+  # ─── Streams ─────────────────────────────────────────────────────────────────
+
+  /v1/organizations/{org_id}/streams:
+    parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      summary: List streams for an organization
+      tags: [Streams]
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Paginated stream list
+    post:
+      summary: Create a stream (triggers node assignment)
+      tags: [Streams]
+      responses:
+        "201":
+          description: Created stream with RTMP ingest URL assigned
+
+  /v1/organizations/{org_id}/streams/{stream_id}:
+    parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: stream_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      summary: Get stream details and current status
+      tags: [Streams]
+      responses:
+        "200":
+          description: Stream
+    patch:
+      summary: Update stream metadata
+      tags: [Streams]
+      responses:
+        "200":
+          description: Updated stream
+    delete:
+      summary: Delete a stream (must be inactive)
+      tags: [Streams]
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── Clips ───────────────────────────────────────────────────────────────────
+
+  /v1/organizations/{org_id}/clips:
+    parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      summary: List clips
+      tags: [Clips]
+      responses:
+        "200":
+          description: Paginated clip list
+    post:
+      summary: Create a clip from a recording range
+      tags: [Clips]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, source_recording_id, source_start_time, source_end_time]
+              properties:
+                title:
+                  type: string
+                source_recording_id:
+                  type: string
+                  format: uuid
+                source_start_time:
+                  type: string
+                  format: date-time
+                source_end_time:
+                  type: string
+                  format: date-time
+      responses:
+        "202":
+          description: Clip creation accepted, processing job enqueued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  clip:
+                    $ref: "#/components/schemas/Clip"
+                  job:
+                    $ref: "#/components/schemas/ProcessingJob"
+
+  /v1/organizations/{org_id}/clips/{clip_id}:
+    parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: clip_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      summary: Get clip with current version status
+      tags: [Clips]
+      responses:
+        "200":
+          description: Clip
+
+  /v1/organizations/{org_id}/clips/{clip_id}/export:
+    parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: clip_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      summary: Export a clip version (enqueues transcode job if operations are present)
+      tags: [Clips]
+      responses:
+        "202":
+          description: Export job enqueued
+
+  # ─── Jobs ────────────────────────────────────────────────────────────────────
+
+  /v1/organizations/{org_id}/jobs/{job_id}:
+    parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      summary: Get job status
+      tags: [Jobs]
+      responses:
+        "200":
+          description: Job with current status
+
+  # ─── Destinations ────────────────────────────────────────────────────────────
+
+  /v1/organizations/{org_id}/destinations:
+    parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      summary: List publishing destinations
+      tags: [Destinations]
+      responses:
+        "200":
+          description: List of destinations (credentials redacted)
+    post:
+      summary: Add a destination (YouTube, Facebook, custom RTMP)
+      tags: [Destinations]
+      responses:
+        "201":
+          description: Created destination
+
+  # ─── Health ──────────────────────────────────────────────────────────────────
+
+  /health:
+    get:
+      summary: API health check
+      security: []
+      tags: [System]
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  version:
+                    type: string

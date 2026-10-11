@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO organization_quotas (organization_id, max_concurrent_streams)\n            VALUES ($1, 3)\n            ON CONFLICT (organization_id) DO NOTHING\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "bdf64a92d1768c055bfa2521a1626853d32d8ef7b668d17fa9e11975f6316c53"
+}

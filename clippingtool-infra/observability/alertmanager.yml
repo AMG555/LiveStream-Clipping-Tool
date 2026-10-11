@@ -1,0 +1,131 @@
+# ==============================================================================
+# ClippingTool — Alertmanager Configuration
+# ==============================================================================
+# Routing tree:
+#   critical → PagerDuty (immediate page) + Slack #ops-critical
+#   warning  → Slack #ops-warnings
+#   info     → Slack #ops-info (digest, no page)
+#
+# To use: replace all <...> placeholders with real values in your .env.
+# The docker-compose.yml passes these as environment variables at runtime
+# using the --config.file flag and Alertmanager's template substitution.
+# ==============================================================================
+
+global:
+  # How long to wait before sending a notification again if it has not been resolved.
+  resolve_timeout: 5m
+
+  # Slack defaults — set ALERTMANAGER_SLACK_WEBHOOK_URL in your environment.
+  slack_api_url: '<ALERTMANAGER_SLACK_WEBHOOK_URL>'
+
+# Templates for notification formatting.
+templates:
+  - '/etc/alertmanager/templates/*.tmpl'
+
+# ── Routing ──────────────────────────────────────────────────────────────────
+route:
+  # Default receiver for all alerts.
+  receiver: 'slack-warnings'
+
+  # Group alerts that share the same alertname + job so a single burst
+  # of failures produces one notification, not hundreds.
+  group_by: ['alertname', 'job', 'severity']
+  group_wait:      30s    # Wait to collect more alerts before sending
+  group_interval:  5m     # Wait before sending new info for the same group
+  repeat_interval: 4h     # Re-notify for ongoing alerts every 4 hours
+
+  routes:
+    # Critical alerts: PagerDuty page + Slack #ops-critical
+    - match:
+        severity: critical
+      receiver: 'critical-pagerduty'
+      continue: true   # Also send to the next matching route (Slack)
+      group_wait: 0s   # Page immediately, no batching delay
+
+    - match:
+        severity: critical
+      receiver: 'slack-critical'
+      group_wait: 0s
+
+    # Warning alerts: Slack #ops-warnings only
+    - match:
+        severity: warning
+      receiver: 'slack-warnings'
+
+    # Info alerts: Slack #ops-info digest
+    - match:
+        severity: info
+      receiver: 'slack-info'
+
+# ── Inhibit rules ────────────────────────────────────────────────────────────
+# Suppress warning-level stream alerts when the parent media node is critical.
+inhibit_rules:
+  - source_match:
+      alertname: 'MediaNodeHeartbeatStale'
+      severity:  'critical'
+    target_match:
+      alertname: 'StreamsDegradedWarning'
+    equal: ['node_id']
+
+  - source_match:
+      alertname: 'AllMediaNodesOffline'
+      severity:  'critical'
+    target_match_re:
+      alertname: 'StreamsDegraded.*'
+
+# ── Receivers ────────────────────────────────────────────────────────────────
+receivers:
+
+  - name: 'critical-pagerduty'
+    pagerduty_configs:
+      - routing_key: '<PAGERDUTY_INTEGRATION_KEY>'
+        severity: critical
+        description: '{{ range .Alerts }}{{ .Annotations.summary }}{{ end }}'
+        details:
+          alert: '{{ range .Alerts }}{{ .Labels.alertname }}{{ end }}'
+          description: '{{ range .Alerts }}{{ .Annotations.description }}{{ end }}'
+          runbook_url: '{{ range .Alerts }}{{ .Annotations.runbook_url }}{{ end }}'
+
+  - name: 'slack-critical'
+    slack_configs:
+      - channel: '#ops-critical'
+        username: 'ClippingTool Alerts'
+        icon_emoji: ':rotating_light:'
+        send_resolved: true
+        color: '{{ if eq .Status "firing" }}danger{{ else }}good{{ end }}'
+        title: |
+          [{{ .Status | toUpper }}{{ if eq .Status "firing" }} :rotating_light:{{ end }}]
+          {{ range .Alerts }}{{ .Labels.alertname }}{{ end }}
+        text: |
+          {{ range .Alerts }}
+          *Summary:* {{ .Annotations.summary }}
+          *Details:* {{ .Annotations.description }}
+          *Runbook:* {{ .Annotations.runbook_url }}
+          {{ end }}
+
+  - name: 'slack-warnings'
+    slack_configs:
+      - channel: '#ops-warnings'
+        username: 'ClippingTool Alerts'
+        icon_emoji: ':warning:'
+        send_resolved: true
+        color: '{{ if eq .Status "firing" }}warning{{ else }}good{{ end }}'
+        title: |
+          [{{ .Status | toUpper }}] {{ range .Alerts }}{{ .Labels.alertname }}{{ end }}
+        text: |
+          {{ range .Alerts }}
+          *Summary:* {{ .Annotations.summary }}
+          *Details:* {{ .Annotations.description }}
+          *Runbook:* {{ .Annotations.runbook_url }}
+          {{ end }}
+
+  - name: 'slack-info'
+    slack_configs:
+      - channel: '#ops-info'
+        username: 'ClippingTool Alerts'
+        icon_emoji: ':information_source:'
+        send_resolved: false
+        title: |
+          [INFO] {{ range .Alerts }}{{ .Labels.alertname }}{{ end }}
+        text: |
+          {{ range .Alerts }}{{ .Annotations.summary }}{{ end }}

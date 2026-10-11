@@ -1,0 +1,36 @@
+﻿# Build outputs
+.svelte-kit/
+build/
+dist/
+
+# Wrangler / Cloudflare Pages build cache
+.wrangler/
+.cloudflare/
+
+# Dependencies
+node_modules/
+
+# Local environment files (may contain secrets)
+.env
+.env.local
+.env.*.local
+
+# Build logs and temporary files
+vite-check.log
+*.log
+
+# OS artifacts
+.DS_Store
+Thumbs.db
+
+# Editor directories
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# TypeScript / Svelte build artifacts
+tsconfig.tsbuildinfo

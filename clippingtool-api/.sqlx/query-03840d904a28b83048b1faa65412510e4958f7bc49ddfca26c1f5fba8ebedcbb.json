@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                UPDATE streams\n                SET    actual_state = 'degraded',\n                       last_error   = 'media node went offline (heartbeat stale)',\n                       updated_at   = NOW()\n                WHERE  active_media_node_id = $1\n                  AND  actual_state = 'live'\n                  AND  deleted_at   IS NULL\n                RETURNING id\n                ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "03840d904a28b83048b1faa65412510e4958f7bc49ddfca26c1f5fba8ebedcbb"
+}

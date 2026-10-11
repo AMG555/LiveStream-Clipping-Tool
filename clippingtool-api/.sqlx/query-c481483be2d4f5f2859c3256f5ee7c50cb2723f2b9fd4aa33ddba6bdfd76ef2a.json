@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            capacity_streams,\n            active_streams,\n            state,\n            last_heartbeat_at\n        FROM  media_nodes\n        WHERE id = $1\n        FOR UPDATE SKIP LOCKED\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "capacity_streams",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 1,
+        "name": "active_streams",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 2,
+        "name": "state",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "last_heartbeat_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "c481483be2d4f5f2859c3256f5ee7c50cb2723f2b9fd4aa33ddba6bdfd76ef2a"
+}

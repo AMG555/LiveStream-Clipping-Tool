@@ -1,0 +1,56 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            u.id,\n            u.email,\n            u.display_name,\n            u.status,\n            u.created_at,\n            u.auth_user_id,\n            COALESCE(\n                json_agg(\n                    json_build_object(\n                        'org_id',   m.organization_id,\n                        'org_name', o.name,\n                        'org_slug', o.slug,\n                        'role',     m.role\n                    )\n                ) FILTER (WHERE m.organization_id IS NOT NULL),\n                '[]'\n            ) AS memberships\n        FROM users u\n        LEFT JOIN memberships m ON m.user_id = u.id\n        LEFT JOIN organizations o ON o.id = m.organization_id\n        GROUP BY u.id\n        ORDER BY u.created_at DESC\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "email",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "display_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 5,
+        "name": "auth_user_id",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "memberships",
+        "type_info": "Json"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "f2cbb58d4b1b2a61a96c70a63e1ca7ca084b56e99907524eab77dae0094a4675"
+}

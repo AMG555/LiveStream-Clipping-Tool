@@ -1,0 +1,8 @@
+[Unit]
+Description=ClippingTool recording segment cleanup
+
+[Service]
+Type=oneshot
+User=clippingtool
+EnvironmentFile=/opt/clippingtool/media-node/.env
+ExecStart=/opt/clippingtool/media-node/scripts/cleanup-segments.sh
