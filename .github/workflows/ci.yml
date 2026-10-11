@@ -155,22 +155,17 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Setup environment for SvelteKit static types
+        run: cp .env.example .env
+
       - name: SvelteKit sync (generate $app types)
         run: npx svelte-kit sync
 
       - name: Type check
         run: npx svelte-check --tsconfig ./tsconfig.json
-        env:
-          PUBLIC_SUPABASE_URL: "https://stub.supabase.co"
-          PUBLIC_SUPABASE_ANON_KEY: "stub-anon-key"
-          PUBLIC_API_BASE_URL: "http://localhost:8080"
 
       - name: Build (SSR + client)
         run: npm run build
-        env:
-          PUBLIC_SUPABASE_URL: "https://stub.supabase.co"
-          PUBLIC_SUPABASE_ANON_KEY: "stub-anon-key"
-          PUBLIC_API_BASE_URL: "http://localhost:8080"
 
   # ── Security audits ───────────────────────────────────────────────────────────
   security:

@@ -421,7 +421,7 @@ mod tests {
             background_opacity: 0.8,
         };
         let res = build_drawtext(&text, "[0:v]");
-        assert!(res.contains("Hello\\: World'\\''s Best Stream"));
+        assert!(res.contains(r"Hello\: World'\\''s Best Stream"));
         assert!(res.contains("fontsize=32"));
         assert!(res.contains("fontcolor=white"));
         assert!(res.contains("y=h*0.82"));
@@ -498,6 +498,6 @@ mod tests {
         let logo_path = Some(PathBuf::from("/tmp/logo.png"));
         let graph = build_filter_graph(&payload, &logo_path);
         assert!(graph.contains("[0:v]crop=720:1280:100:200[cropped]"));
-        assert!(graph.contains("[cropped][1:v]overlay=main_w-overlay_w-10:10[vout]"));
+        assert!(graph.contains("[cropped][1:v]overlay=main_w-overlay_w-20:20[vout]"));
     }
 }

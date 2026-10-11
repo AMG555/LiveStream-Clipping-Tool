@@ -5,8 +5,8 @@
 # ── Secrets & Sensitive Credentials ─────────────────────────────────────────
 .env
 .env.*
-!.env.example
-!.env.*.example
+!.env.example*
+!**/.env.example*
 *.pem
 *.key
 *.pfx
@@ -88,10 +88,6 @@ desktop.ini
 rustup-init.exe
 
 # ── Media & Temporary Processing Outputs ────────────────────────────────────
-recordings/
-**/recordings/
-segments/
-**/segments/
 *.mp4
 *.m3u8
 *.flv
